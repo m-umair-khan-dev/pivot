@@ -19,7 +19,16 @@ Pictures, video, sound, documents and PDFs: pick a file, pick a format, done.
 
 [**Download**](#install) · [What it does](#what-it-does) · [With Steward](#with-steward) · [For developers](#for-developers)
 
-<img src="docs/screenshots/wheel-light.png" width="820" alt="The format wheel open over a photo: PNG, WebP, TIFF and BMP around the file, WebP chosen">
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/ubuntu-files-menu.png" alt="Ubuntu's Files: right-clicking mountains.jpg shows Convert with Pivot… in the menu"></td>
+<td width="50%"><img src="docs/screenshots/cachyos-files-menu.png" alt="CachyOS (Arch Linux) Files: the same Convert with Pivot… entry in the right-click menu"></td>
+</tr>
+<tr>
+<td align="center"><b>Right-click, convert.</b> Ubuntu 26.10</td>
+<td align="center"><b>Same on Arch.</b> CachyOS</td>
+</tr>
+</table>
 
 </div>
 
@@ -41,12 +50,20 @@ Pictures, video, sound, documents and PDFs: pick a file, pick a format, done.
 
 <table>
 <tr>
-<td><img src="docs/screenshots/tool-light.png" alt="Compress: holiday.jpg went from 53 kB to 25 kB, 53% smaller"></td>
-<td><img src="docs/screenshots/trim-light.png" alt="Trim: a video's frames with two handles, 1.5 seconds selected"></td>
+<td width="50%"><img src="docs/screenshots/cachyos-pivot-wheel.png" alt="Pivot's window: a wheel of PNG, WebP, HEIC, TIFF, AVIF and BMP around a 26 kB photo"></td>
+<td width="50%"><img src="docs/screenshots/tool-light.png" alt="Compress: holiday.jpg went from 53 kB to 25 kB, 53% smaller"></td>
 </tr>
 <tr>
-<td align="center">Compress: half the size, same picture</td>
-<td align="center">Trim to the frame on a strip of the video</td>
+<td align="center"><b>Pick a format</b> on the wheel around your file</td>
+<td align="center"><b>Half the size,</b> same picture</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/trim-light.png" alt="Trim: a video's frames with two handles, 1.5 seconds selected"></td>
+<td><img src="docs/screenshots/wheel-light.png" alt="Inside Steward: the wheel open over a photo in the file manager"></td>
+</tr>
+<tr>
+<td align="center"><b>Trim to the frame</b> on a strip of the video</td>
+<td align="center"><b>Built into Steward,</b> with Undo</td>
 </tr>
 </table>
 
