@@ -79,8 +79,8 @@ install: dist ## Install the command, the app, its desktop entry, D-Bus activati
 	-gtk-update-icon-cache -q -t $(DATA)/icons/hicolor 2>/dev/null
 	install -d $(DATA)/dbus-1/services
 	sed 's|@BINDIR@|$(PREFIX)/bin|' data/$(APP_ID).service.in > $(DATA)/dbus-1/services/$(APP_ID).service
-	install -D -m 0755 "data/integrations/nautilus/Convert with Pivot" "$(DATA)/nautilus/scripts/Convert with Pivot"
 	install -D -m 0644 data/integrations/dolphin/pivot.desktop $(DATA)/kio/servicemenus/pivot.desktop
+	install -D -m 0644 data/integrations/nautilus/pivot.py $(DATA)/nautilus-python/extensions/pivot.py
 	install -D -m 0644 data/integrations/nemo/pivot.nemo_action $(DATA)/nemo/actions/pivot.nemo_action
 	-update-desktop-database $(DATA)/applications 2>/dev/null
 	@missing=""; command -v ffmpeg >/dev/null || missing="$$missing ffmpeg"; \
@@ -96,6 +96,7 @@ uninstall: ## Remove everything install put in place
 	cd data/icons && find hicolor -type f -exec rm -f $(DATA)/icons/{} \;
 	rm -rf $(DATA)/pivot/qml/Pivot/Screens
 	rm -f "$(DATA)/nautilus/scripts/Convert with Pivot" $(DATA)/kio/servicemenus/pivot.desktop $(DATA)/nemo/actions/pivot.nemo_action
+	rm -f $(DATA)/nautilus-python/extensions/pivot.py
 	-update-desktop-database $(DATA)/applications 2>/dev/null
 
 quality: build ## P6's quality review on a fixed set of real documents (downloads them), into tests/quality/results.md
@@ -108,8 +109,8 @@ pdf-markdown-review: build ## PDF to Markdown: Pivot's converter against pdf_oxi
 lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
 	$(RUN) cargo clippy --workspace --all-targets -- -D warnings
-	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck data/integrations/nautilus/* packaging/build-deb'
-	$(RUN) python3 -m pyflakes tests/dbus
+	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck packaging/build-deb'
+	$(RUN) python3 -m pyflakes tests/dbus data/integrations/nautilus/pivot.py
 	$(RUN) sh -c 'node --check $(EXT_DIR)/extension.js && python3 -m json.tool $(EXT_DIR)/metadata.json >/dev/null' 
 
 fmt: image volumes ## Format the code

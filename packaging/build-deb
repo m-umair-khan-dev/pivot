@@ -38,10 +38,12 @@ install -D -m 0644 -t "$root/usr/share/pivot/qml/Pivot/Screens" data/screens/qml
 done
 install -d "$root/usr/share/dbus-1/services"
 sed 's|@BINDIR@|/usr/bin|' "data/$app_id.service.in" > "$root/usr/share/dbus-1/services/$app_id.service"
-# File managers that read system-wide entries. Files (Nautilus) only reads
-# scripts from each user's folder, so `make install` covers it.
+# File managers that read system-wide entries.
 install -D -m 0644 data/integrations/dolphin/pivot.desktop "$root/usr/share/kio/servicemenus/pivot.desktop"
 install -D -m 0644 data/integrations/nemo/pivot.nemo_action "$root/usr/share/nemo/actions/pivot.nemo_action"
+# GNOME Files reads scripts per user only: a nautilus-python extension gives
+# every user Convert with Pivot… (python3-nautilus is Recommended).
+install -D -m 0644 data/integrations/nautilus/pivot.py "$root/usr/share/nautilus-python/extensions/pivot.py"
 # The GNOME Shell drag wheel, for people to turn on in Extensions.
 install -D -m 0644 "shell/$ext_uuid/metadata.json" "$root/usr/share/gnome-shell/extensions/$ext_uuid/metadata.json"
 install -D -m 0644 "shell/$ext_uuid/extension.js" "$root/usr/share/gnome-shell/extensions/$ext_uuid/extension.js"
@@ -62,11 +64,11 @@ Architecture: ${arch}
 Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
 Installed-Size: ${size}
 Depends: ${shlibs}, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
-Recommends: ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
+Recommends: python3-nautilus, ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
 Suggests: steward
 Section: utils
 Priority: optional
-Homepage: https://github.com/m-umair-khan-dev/steward
+Homepage: https://github.com/m-umair-khan-dev/pivot
 Description: Convert files by dragging them onto a wheel
  Pivot converts pictures, sound, video, documents, subtitles and archives
  on your computer, without uploading them. Drop files on its window, use

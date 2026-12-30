@@ -10,5 +10,5 @@ X-KDE-Priority=TopLevel
 
 [Desktop Action convert]
 Name=Convert with Pivot
-Icon=applications-utilities
+Icon=io.github.m_umair_khan_dev.pivot
 Exec=pivot-app %U
