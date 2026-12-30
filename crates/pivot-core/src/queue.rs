@@ -176,12 +176,24 @@ impl Queue {
                     cancel: Cancel::default(),
                 },
             );
-            inner.pending.push_back(id);
             prune(&mut inner);
             info
         };
-        self.shared.wake.notify_one();
+        // Said before any worker can take it, so a listener always hears
+        // "queued" first (a free worker took it in between on fast machines).
         self.shared.emit(&Event::Added(info.clone()));
+        {
+            let mut inner = lock(&self.shared.inner);
+            // Cancelled meanwhile: it never waits for a worker.
+            if inner
+                .jobs
+                .get(&info.id)
+                .is_some_and(|slot| slot.info.state == JobState::Queued)
+            {
+                inner.pending.push_back(info.id);
+            }
+        }
+        self.shared.wake.notify_one();
         info.id
     }
 
