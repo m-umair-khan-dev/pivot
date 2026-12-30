@@ -186,6 +186,11 @@ Window {
             anchors.centerIn: parent
             width: parent.width - 48
             spacing: 12
+            // Out of the way while the wheel is open over it: its words and
+            // buttons showed through the wheel.
+            opacity: wheel.visible ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: win.theme.duration } }
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
