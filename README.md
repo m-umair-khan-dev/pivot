@@ -19,18 +19,43 @@ Pictures, video, sound, documents and PDFs: pick a file, pick a format, done.
 
 [**Download**](#install) · [What it does](#what-it-does) · [With Steward](#with-steward) · [For developers](#for-developers)
 
+<img src="docs/screenshots/hero.png" width="100%" alt="Ubuntu's Files with Convert with Pivot… chosen in the right-click menu, and Pivot's wheel of formats (PNG, WebP, TIFF, AVIF, BMP) open for the photo">
+
+</div>
+
+## See it in action
+
+<p align="center"><img src="docs/screenshots/pivot-flow.gif" width="88%" alt="Right-click a photo in Files, choose Convert with Pivot…, pick PNG on the wheel, and mountains.png appears next to mountains.jpg"></p>
+
+## How it works
+
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/ubuntu-files-menu.png" alt="Ubuntu's Files: right-clicking mountains.jpg shows Convert with Pivot… in the menu"></td>
-<td width="50%"><img src="docs/screenshots/cachyos-files-menu.png" alt="CachyOS (Arch Linux) Files: the same Convert with Pivot… entry in the right-click menu"></td>
+<td width="33%"><img src="docs/screenshots/step-1-right-click.png" alt="Step 1: Convert with Pivot… in the file's right-click menu"></td>
+<td width="33%"><img src="docs/screenshots/step-2-pick.png" alt="Step 2: Pivot's wheel of formats around the photo"></td>
+<td width="33%"><img src="docs/screenshots/step-3-done.png" alt="Step 3: mountains.png next to the original, and Pivot saying it saved it"></td>
 </tr>
 <tr>
-<td align="center"><b>Right-click, convert.</b> Ubuntu 26.10</td>
-<td align="center"><b>Same on Arch.</b> CachyOS</td>
+<td align="center"><b>Right-click</b> any picture, video, song or document</td>
+<td align="center"><b>Pick a format</b> on the wheel</td>
+<td align="center"><b>Done:</b> the new file sits next to the original</td>
 </tr>
 </table>
 
-</div>
+### Works on your distro
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/step-1-right-click.png" alt="Ubuntu 26.10: Convert with Pivot… in GNOME Files"></td>
+<td width="50%"><img src="docs/screenshots/cachyos-right-click.png" alt="CachyOS (Arch Linux): the same Convert with Pivot… in GNOME Files"></td>
+</tr>
+<tr>
+<td align="center"><b>Ubuntu</b> 26.10</td>
+<td align="center"><b>Arch Linux</b> (CachyOS)</td>
+</tr>
+</table>
+
+Also in **Dolphin** (KDE) and **Nemo** (Cinnamon), and built into [Steward](https://github.com/m-umair-khan-dev/steward).
 
 ## Why Pivot
 
@@ -50,18 +75,12 @@ Pictures, video, sound, documents and PDFs: pick a file, pick a format, done.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/cachyos-pivot-wheel.png" alt="Pivot's window: a wheel of PNG, WebP, HEIC, TIFF, AVIF and BMP around a 26 kB photo"></td>
-<td width="50%"><img src="docs/screenshots/tool-light.png" alt="Compress: holiday.jpg went from 53 kB to 25 kB, 53% smaller"></td>
+<td width="33%"><img src="docs/screenshots/tool-light.png" alt="Compress: holiday.jpg went from 53 kB to 25 kB, 53% smaller"></td>
+<td width="33%"><img src="docs/screenshots/trim-light.png" alt="Trim: a video's frames with two handles, 1.5 seconds selected"></td>
+<td width="33%"><img src="docs/screenshots/wheel-light.png" alt="Inside Steward: the wheel open over a photo in the file manager"></td>
 </tr>
 <tr>
-<td align="center"><b>Pick a format</b> on the wheel around your file</td>
 <td align="center"><b>Half the size,</b> same picture</td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/trim-light.png" alt="Trim: a video's frames with two handles, 1.5 seconds selected"></td>
-<td><img src="docs/screenshots/wheel-light.png" alt="Inside Steward: the wheel open over a photo in the file manager"></td>
-</tr>
-<tr>
 <td align="center"><b>Trim to the frame</b> on a strip of the video</td>
 <td align="center"><b>Built into Steward,</b> with Undo</td>
 </tr>
