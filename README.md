@@ -62,6 +62,14 @@ apt also installs the programs Pivot converts with. If you leave some out, Pivot
 
 **Steward users:** turn Pivot on in Steward's *Preferences › Extensions*. Steward installs it for you from this page, after checking it.
 
+**Arch Linux, CachyOS, EndeavourOS, Manjaro:** build the package from a checkout:
+
+```sh
+git clone https://github.com/m-umair-khan-dev/pivot && cd pivot/packaging/arch && makepkg -si
+```
+
+Install the optional engines you want (`ffmpeg`, `libvips`, `poppler`, `qpdf`, `ghostscript`…), and `python-nautilus` for the menu in GNOME Files.
+
 Ubuntu 24.04 and 26.04, Flatpak and Snap packages are planned. Until then you can [build from source](#for-developers).
 
 ## How to use it

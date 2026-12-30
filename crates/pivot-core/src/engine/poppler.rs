@@ -73,7 +73,8 @@ pub(crate) const HELPER: &str = "pivot-pdf-markdown";
 
 /// Where [`HELPER`] is, if it is installed: beside Pivot's program (and one
 /// folder up, for test programs in Cargo's `deps`), in `../libexec/pivot`
-/// beside it (`/usr/libexec/pivot`, `~/.local/libexec/pivot`), or on `PATH`.
+/// beside it (`/usr/libexec/pivot`, `~/.local/libexec/pivot`), in
+/// `../lib/pivot` (Arch's place for helpers), or on `PATH`.
 /// `PIVOT_PDF_MARKDOWN` names another file, or `builtin` for Pivot's own
 /// converter.
 pub(crate) fn markdown_helper() -> Option<PathBuf> {
@@ -84,7 +85,11 @@ pub(crate) fn markdown_helper() -> Option<PathBuf> {
     }
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    let mut places = vec![dir.join(HELPER), dir.join("../libexec/pivot").join(HELPER)];
+    let mut places = vec![
+        dir.join(HELPER),
+        dir.join("../libexec/pivot").join(HELPER),
+        dir.join("../lib/pivot").join(HELPER),
+    ];
     if let Some(up) = dir.parent() {
         places.push(up.join(HELPER));
     }

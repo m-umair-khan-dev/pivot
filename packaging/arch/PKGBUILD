@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Pivot for Arch Linux and its family (CachyOS, EndeavourOS, Manjaro),
+# built from this checkout:
+#
+#   cd packaging/arch && makepkg -si
+#
+# It installs what the .deb installs (packaging/build-deb). The engines are
+# optional dependencies: Pivot offers the formats of the ones installed.
+
+pkgname=pivot
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Convert and edit pictures, video, sound, documents and PDFs, privately"
+arch=(x86_64)
+url="https://github.com/m-umair-khan-dev/pivot"
+license=(GPL-3.0-or-later)
+depends=(qt6-base qt6-declarative qt6-wayland glib2 bubblewrap shared-mime-info dbus)
+makedepends=(rustup git pkgconf mold)
+optdepends=(
+  'python-nautilus: Convert with Pivot… in GNOME Files'
+  'ffmpeg: video and sound'
+  'libvips: pictures'
+  'libraw: camera RAW pictures'
+  'poppler: PDF pages and text'
+  'qpdf: merge, split and organize PDFs'
+  'ghostscript: compress PDFs, PDF/A'
+  'tesseract: recognize text in scans'
+  'pandoc-cli: documents (Word, OpenDocument, EPUB, Markdown, HTML)'
+  'libreoffice-fresh: office files and spreadsheets'
+  'perl-image-exiftool: edit details inside pictures and videos'
+  'libarchive: archives'
+)
+
+_tree="$(realpath "${startdir}/../..")"
+_appid=io.github.m_umair_khan_dev.pivot
+_ext=pivot@m-umair-khan-dev.github.io
+
+pkgver() {
+  sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' "${_tree}/Cargo.toml" | head -1
+}
+
+build() {
+  cd "${_tree}"
+  # rust-toolchain.toml names the Rust version; rustup fetches it.
+  export RUSTUP_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+  rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal
+  export CARGO_TARGET_DIR="${srcdir}/target" QMAKE=qmake6
+  # mold, as Pivot's Docker image links: Rust's own rust-lld drops some of
+  # cxx-qt's bridge symbols.
+  export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold"
+  cargo build --release --locked -p pivot-cli -p pivot-app -p pivot-pdf-markdown
+}
+
+package() {
+  cd "${_tree}"
+  local bin="${srcdir}/target/release"
+  install -Dm755 "${bin}/pivot" "${pkgdir}/usr/bin/pivot"
+  install -Dm755 "${bin}/pivot-app" "${pkgdir}/usr/bin/pivot-app"
+  install -Dm755 "${bin}/pivot-pdf-markdown" "${pkgdir}/usr/lib/pivot/pivot-pdf-markdown"
+  install -Dm644 "data/${_appid}.desktop" "${pkgdir}/usr/share/applications/${_appid}.desktop"
+  install -Dm644 -t "${pkgdir}/usr/share/pivot/qml/Pivot/Screens" data/screens/qmldir crates/pivot-ui/qml/*.qml
+  (cd data/icons && find hicolor -type f) | while read -r icon; do
+    install -Dm644 "data/icons/${icon}" "${pkgdir}/usr/share/icons/${icon}"
+  done
+  install -d "${pkgdir}/usr/share/dbus-1/services"
+  sed 's|@BINDIR@|/usr/bin|' "data/${_appid}.service.in" > "${pkgdir}/usr/share/dbus-1/services/${_appid}.service"
+  install -Dm644 data/integrations/dolphin/pivot.desktop "${pkgdir}/usr/share/kio/servicemenus/pivot.desktop"
+  install -Dm644 data/integrations/nemo/pivot.nemo_action "${pkgdir}/usr/share/nemo/actions/pivot.nemo_action"
+  install -Dm644 data/integrations/nautilus/pivot.py "${pkgdir}/usr/share/nautilus-python/extensions/pivot.py"
+  install -Dm644 "shell/${_ext}/metadata.json" "${pkgdir}/usr/share/gnome-shell/extensions/${_ext}/metadata.json"
+  install -Dm644 "shell/${_ext}/extension.js" "${pkgdir}/usr/share/gnome-shell/extensions/${_ext}/extension.js"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/pivot/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/pivot/LICENSE"
+}
