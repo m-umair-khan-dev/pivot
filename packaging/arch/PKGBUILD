@@ -26,7 +26,8 @@ license=(GPL-3.0-or-later)
 depends=(qt6-base qt6-declarative qt6-wayland glib2 bubblewrap shared-mime-info dbus)
 makedepends=(rustup git pkgconf mold)
 if pacman -Q kwin >/dev/null 2>&1; then
-  makedepends+=(cmake ninja extra-cmake-modules)
+  # KWin's CMake package asks for the Vulkan headers (found on Arch, PV4-T05).
+  makedepends+=(cmake ninja extra-cmake-modules vulkan-headers)
 fi
 optdepends=(
   'python-nautilus: Convert with Pivot… in GNOME Files'
