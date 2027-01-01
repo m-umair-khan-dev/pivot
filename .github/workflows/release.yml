@@ -4,6 +4,8 @@
 # A release: push a tag vX.Y.Z whose version matches Cargo.toml's
 # ([workspace.package] version). This tests and builds the .deb for each
 # Ubuntu release, then makes a GitHub Release with the .debs and SHA256SUMS.
+# Its text is docs/releases/X.Y.Z.md (for people using Pivot), then the
+# merged pull requests that GitHub lists.
 # Steward's Preferences › Extensions installs Pivot from the newest release:
 # it takes only pivot_<version>-1~ubuntu<release>_amd64.deb and checks it
 # against SHA256SUMS, so both must keep these names.
@@ -40,6 +42,8 @@ jobs:
         run: |
           version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
           test "v$version" = "$TAG" || { echo "tag $TAG but Cargo.toml says $version"; exit 1; }
+      - name: The release has its notes
+        run: test -s "docs/releases/${TAG#v}.md" || { echo "write docs/releases/${TAG#v}.md"; exit 1; }
       - name: Allow user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Build the image
@@ -81,4 +85,5 @@ jobs:
       - name: Publish
         run: |
           gh release create "$TAG" out/*.deb out/SHA256SUMS \
-            --title "Pivot ${TAG#v}" --generate-notes --verify-tag
+            --title "Pivot ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md" \
+            --generate-notes --verify-tag

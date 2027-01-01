@@ -17,7 +17,7 @@ if pacman -Q kwin >/dev/null 2>&1; then
   pkgname+=(pivot-kwin)
 fi
 pkgbase=pivot
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Convert and edit pictures, video, sound, documents and PDFs, privately"
 arch=(x86_64)
