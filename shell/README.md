@@ -41,6 +41,14 @@ until the mouse button is let go. On X11 Pivot places its drop wheel under
 the pointer itself. The helper quits at once on Wayland and on GNOME, and
 follows the same `drag_gesture` setting.
 
+On KDE Plasma with Wayland there is no gesture yet. KWin does track drags,
+but only in its C++ code (`SeatInterface::dragStarted` and `dragEnded`). A
+KWin script never hears about a drag: it can read the pointer and call
+D-Bus, but it cannot start the mouse polling that reports Shift. Doing it
+would need a compiled KWin plugin built against KWin's internal API, which
+changes with each Plasma release. Until that is worth it, Plasma users
+right-click → Convert with Pivot…, which opens the same floating wheel.
+
 ## Install (development)
 
 ```sh
