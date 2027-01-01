@@ -51,7 +51,7 @@ build() {
   # mold, as Pivot's Docker image links: Rust's own rust-lld drops some of
   # cxx-qt's bridge symbols.
   export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold"
-  cargo build --release --locked -p pivot-cli -p pivot-app -p pivot-pdf-markdown
+  cargo build --release --locked -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown
 }
 
 package() {
@@ -60,6 +60,8 @@ package() {
   install -Dm755 "${bin}/pivot" "${pkgdir}/usr/bin/pivot"
   install -Dm755 "${bin}/pivot-app" "${pkgdir}/usr/bin/pivot-app"
   install -Dm755 "${bin}/pivot-pdf-markdown" "${pkgdir}/usr/lib/pivot/pivot-pdf-markdown"
+  install -Dm755 "${bin}/pivot-drag" "${pkgdir}/usr/bin/pivot-drag"
+  install -Dm644 "data/${_appid}.drag.desktop" "${pkgdir}/etc/xdg/autostart/${_appid}.drag.desktop"
   install -Dm644 "data/${_appid}.desktop" "${pkgdir}/usr/share/applications/${_appid}.desktop"
   install -Dm644 -t "${pkgdir}/usr/share/pivot/qml/Pivot/Screens" data/screens/qmldir crates/pivot-ui/qml/*.qml
   (cd data/icons && find hicolor -type f) | while read -r icon; do

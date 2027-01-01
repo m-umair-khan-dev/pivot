@@ -28,6 +28,9 @@ root="$stage/root"
 install -D -m 0755 dist/pivot "$root/usr/bin/pivot"
 install -D -m 0755 dist/pivot-app "$root/usr/bin/pivot-app"
 install -D -m 0755 dist/pivot-pdf-markdown "$root/usr/libexec/pivot/pivot-pdf-markdown"
+# The drag wheel on X11 desktops, started with the session (PV4-T03).
+install -D -m 0755 dist/pivot-drag "$root/usr/bin/pivot-drag"
+install -D -m 0644 data/io.github.m_umair_khan_dev.pivot.drag.desktop "$root/etc/xdg/autostart/io.github.m_umair_khan_dev.pivot.drag.desktop"
 install -D -m 0644 "data/$app_id.desktop" "$root/usr/share/applications/$app_id.desktop"
 # The screens as plain QML (PX-T04a), for a host that loads them without
 # linking Pivot: Steward's Extensions.
@@ -59,6 +62,8 @@ shlibs="$(cd "$stage" && dpkg-shlibdeps -O root/usr/bin/pivot root/usr/bin/pivot
 size="$(du -sk "$root" | cut -f1)"
 
 install -d "$root/DEBIAN"
+# Under /etc, so kept as changed by the administrator across upgrades.
+echo /etc/xdg/autostart/io.github.m_umair_khan_dev.pivot.drag.desktop > "$root/DEBIAN/conffiles"
 cat > "$root/DEBIAN/control" <<EOF
 Package: pivot
 Version: ${version}-1~ubuntu${VERSION_ID}

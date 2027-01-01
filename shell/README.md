@@ -28,6 +28,18 @@ but not what is being dragged. So the extension does only the gesture:
 4. When the drag ends anywhere else, `HideDropTarget` closes the window.
 
 Without Pivot installed the D-Bus call fails quietly and nothing appears.
+`"drag_gesture": false` in `~/.config/pivot/settings.json` turns the
+gesture off.
+
+## Other desktops
+
+On X11 desktops (MATE, Xfce, LXQt, Cinnamon, KDE on X11) the helper
+`pivot-drag` does the same. It starts with the session from
+`/etc/xdg/autostart`, sleeps until a drag takes the `XdndSelection`
+selection (XFixes tells it), then reads Shift and the pointer every 40 ms
+until the mouse button is let go. On X11 Pivot places its drop wheel under
+the pointer itself. The helper quits at once on Wayland and on GNOME, and
+follows the same `drag_gesture` setting.
 
 ## Install (development)
 

@@ -108,8 +108,9 @@ Window {
                 return host.wheelClosed(token, -1)
             toolWindow.open(model, op, outputFolder, JSON.parse(options), token)
         }
-        // The GNOME Shell extension saw a Shift tap during a drag (P4).
-        onDropTargetRequested: (x, y) => dropWin.summon()
+        // The GNOME Shell extension (P4) or pivot-drag on X11 (PV4-T03) saw
+        // the Shift gesture during a drag.
+        onDropTargetRequested: (x, y) => dropWin.summon(x, y)
         onDropTargetDismissed: dropWin.dismiss()
         // A job the floating wheel started, ended while no window shows it.
         onJobFinished: (id, result) => {
@@ -581,11 +582,18 @@ Window {
         property var uris: []
         property bool handled: false
 
-        function summon() {
+        function summon(px, py) {
             handled = false
             uris = []
+            // On X11 the window may place itself: under the pointer. On
+            // Wayland it cannot, and the GNOME Shell extension moves it.
+            if (Qt.platform.pluginName === "xcb") {
+                x = Math.round(px - width / 2)
+                y = Math.round(py - height / 2)
+            }
             show()
             raise()
+            console.info("pivot: drop wheel asked for at " + px + "," + py)
         }
         function dismiss() {
             // A drop on a petal already started the job; otherwise the drag

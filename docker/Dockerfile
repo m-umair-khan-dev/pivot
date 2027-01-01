@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       ca-certificates curl git xz-utils build-essential pkg-config mold dpkg-dev \
       dbus dbus-daemon libglib2.0-bin libglib2.0-dev shared-mime-info bubblewrap \
       python3 python3-gi gir1.2-glib-2.0 python3-pytest python3-pyflakes \
-      shellcheck desktop-file-utils nodejs
+      shellcheck desktop-file-utils nodejs xvfb
 
 # Qt 6: what cxx-qt builds against and what Pivot's QML imports.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
