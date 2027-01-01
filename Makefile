@@ -16,7 +16,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image quality pdf-markdown-review test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
+.PHONY: help image quality pdf-markdown-review test dbus-test render-test kwin-image kwin-deb lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -43,11 +43,22 @@ dbus-test: build ## The Pivot1 D-Bus contract against a real pivot-app, on a pri
 	$(RUN) dbus-run-session -- python3 -m pytest -q -p no:cacheprovider tests/dbus
 	$(RUN) env PIVOT_APP=/var/cache/cargo-target/debug/pivot-app dbus-run-session -- cargo test -p pivot-client --test live -- --test-threads=1
 
-dist: image volumes ## Build optimised pivot, pivot-app and the PDF to Markdown helper into dist/
-	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app -p pivot-pdf-markdown && mkdir -p dist && cd /var/cache/cargo-target/release && cp pivot pivot-app pivot-pdf-markdown /workspace/dist/'
+render-test: image volumes ## The wheel drawn at 720p to 4K, scales 1-2 and text sizes 1-2: it must fit; pictures into artifacts/render/
+	$(RUN) python3 -m pytest -q -p no:cacheprovider tests/render
+
+dist: image volumes ## Build optimised pivot, pivot-app, the drag helper and the PDF to Markdown helper into dist/
+	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown && mkdir -p dist && cd /var/cache/cargo-target/release && cp pivot pivot-app pivot-drag pivot-pdf-markdown /workspace/dist/'
 
 deb: dist ## Pivot's own .deb, into dist/ (it brings its engines as Recommends)
 	$(RUN) packaging/build-deb dist
+
+KWIN_IMAGE := pivot-kwin:$(UBUNTU_VERSION)
+kwin-image:
+	docker build -t $(KWIN_IMAGE) -f docker/kwin.Dockerfile --build-arg UBUNTU_IMAGE=ubuntu:$(UBUNTU_VERSION) \
+	  --build-arg HOST_UID=$(shell id -u) --build-arg HOST_GID=$(shell id -g) .
+
+kwin-deb: kwin-image ## The KDE Plasma (Wayland) drag wheel: a KWin plugin built, tested and loaded by a headless KWin of this release, as pivot-kwin into dist/
+	docker run --rm -e HOME=/tmp -v $(CURDIR):/workspace -w /workspace $(KWIN_IMAGE) packaging/build-kwin-deb dist
 
 EXT_UUID := pivot@m-umair-khan-dev.github.io
 EXT_DIR := shell/$(EXT_UUID)
@@ -66,12 +77,17 @@ shell-pack: image ## A zip for extensions.gnome.org, into dist/
 PREFIX ?= $(HOME)/.local
 DATA := $(PREFIX)/share
 APP_ID := io.github.m_umair_khan_dev.pivot
+# The drag helper starts with the session: the user's autostart folder for an
+# install in ~/.local, the system's otherwise.
+AUTOSTART ?= $(if $(filter $(HOME)/.local,$(PREFIX)),$(HOME)/.config/autostart,/etc/xdg/autostart)
 
 # No sudo: everything goes under $(PREFIX) (~/.local by default), which the
 # session bus and the desktop already read.
 install: dist ## Install the command, the app, its desktop entry, D-Bus activation and file-manager entries
 	install -D -m 0755 dist/pivot $(PREFIX)/bin/pivot
 	install -D -m 0755 dist/pivot-app $(PREFIX)/bin/pivot-app
+	install -D -m 0755 dist/pivot-drag $(PREFIX)/bin/pivot-drag
+	install -D -m 0644 data/$(APP_ID).drag.desktop $(AUTOSTART)/$(APP_ID).drag.desktop
 	install -D -m 0755 dist/pivot-pdf-markdown $(PREFIX)/libexec/pivot/pivot-pdf-markdown
 	install -D -m 0644 data/$(APP_ID).desktop $(DATA)/applications/$(APP_ID).desktop
 	cd data/icons && find hicolor -type f -exec install -D -m 0644 {} $(DATA)/icons/{} \;
@@ -91,7 +107,8 @@ install: dist ## Install the command, the app, its desktop entry, D-Bus activati
 	    echo "Install them with: sudo apt install$$missing"; fi
 
 uninstall: ## Remove everything install put in place
-	rm -f $(PREFIX)/bin/pivot $(PREFIX)/bin/pivot-app $(PREFIX)/libexec/pivot/pivot-pdf-markdown
+	rm -f $(PREFIX)/bin/pivot $(PREFIX)/bin/pivot-app $(PREFIX)/bin/pivot-drag $(PREFIX)/libexec/pivot/pivot-pdf-markdown
+	rm -f $(AUTOSTART)/$(APP_ID).drag.desktop
 	-rmdir $(PREFIX)/libexec/pivot 2>/dev/null
 	rm -f $(DATA)/applications/$(APP_ID).desktop $(DATA)/dbus-1/services/$(APP_ID).service
 	cd data/icons && find hicolor -type f -exec rm -f $(DATA)/icons/{} \;
@@ -110,8 +127,8 @@ pdf-markdown-review: build ## PDF to Markdown: Pivot's converter against pdf_oxi
 lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
 	$(RUN) cargo clippy --workspace --all-targets -- -D warnings
-	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck packaging/build-deb'
-	$(RUN) python3 -m pyflakes tests/dbus data/integrations/nautilus/pivot.py
+	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck packaging/build-deb packaging/build-kwin-deb && python3 -m json.tool kwin/metadata.json >/dev/null'
+	$(RUN) python3 -m pyflakes tests/dbus tests/render data/integrations/nautilus/pivot.py
 	$(RUN) sh -c 'node --check $(EXT_DIR)/extension.js && python3 -m json.tool $(EXT_DIR)/metadata.json >/dev/null' 
 
 fmt: image volumes ## Format the code

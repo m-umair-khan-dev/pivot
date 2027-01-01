@@ -52,6 +52,8 @@ export default class PivotDragWheel extends Extension {
 
     _dragBegan() {
         this._stopWatching();
+        if (!this._gestureOn())
+            return;
         // Shift held, then the drag: the wheel at once (PV4-T02).
         const [x0, y0, mods0] = global.get_pointer();
         let shiftWas = (mods0 & Clutter.ModifierType.SHIFT_MASK) !== 0;
@@ -83,6 +85,20 @@ export default class PivotDragWheel extends Extension {
             this._call('HideDropTarget', null);
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    // Pivot's settings can turn the gesture off ("drag_gesture": false), for
+    // this extension and for pivot-drag on X11 alike (PV4-T03).
+    _gestureOn() {
+        const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'pivot', 'settings.json']);
+        try {
+            const [ok, bytes] = GLib.file_get_contents(path);
+            if (ok)
+                return JSON.parse(new TextDecoder().decode(bytes)).drag_gesture !== false;
+        } catch (e) {
+            // No settings file, or not one that reads: the gesture is on.
+        }
+        return true;
     }
 
     _stopWatching() {

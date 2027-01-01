@@ -10,6 +10,7 @@ members = [
     "crates/pivot-app",
     "crates/pivot-client",
     "crates/pivot-pdf-markdown",
+    "crates/pivot-drag",
 ]
 
 [workspace.package]
