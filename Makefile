@@ -47,7 +47,7 @@ render-test: image volumes ## The wheel drawn at 720p to 4K, scales 1-2 and text
 	$(RUN) python3 -m pytest -q -p no:cacheprovider tests/render
 
 dist: image volumes ## Build optimised pivot, pivot-app, the drag helper and the PDF to Markdown helper into dist/
-	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown && mkdir -p dist && cd /var/cache/cargo-target/release && cp pivot pivot-app pivot-drag pivot-pdf-markdown /workspace/dist/'
+	$(RUN) sh -c '. /etc/os-release && PIVOT_EDITION=ubuntu-$$VERSION_ID cargo build --release -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown -p pivot-update && mkdir -p dist && cd /var/cache/cargo-target/release && cp pivot pivot-app pivot-drag pivot-pdf-markdown pivot-update-helper /workspace/dist/'
 
 deb: dist ## Pivot's own .deb, into dist/ (it brings its engines as Recommends)
 	$(RUN) packaging/build-deb dist

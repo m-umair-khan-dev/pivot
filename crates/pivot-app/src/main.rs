@@ -73,6 +73,7 @@ fn idle() -> bool {
         && !service::busy()
         && host::queue().jobs().iter().all(|j| j.state.is_finished())
         && !pivot_ui::notify::pending()
+        && !pivot_ui::update::busy()
 }
 
 fn main() -> ExitCode {
@@ -120,6 +121,9 @@ fn main() -> ExitCode {
             std::process::exit(0);
         }
     });
+
+    // Once a day at most, as the Updates setting allows (PV5-T01).
+    pivot_ui::update::start();
 
     if !args.uris.is_empty() {
         // Delivered once the event loop runs.

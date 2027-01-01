@@ -14,6 +14,13 @@
 //! `opens`: `"wheel"` (the default) shows the wheel on its own, under the
 //! pointer, when files come from a file manager or another program
 //! (PV2-T15). `"window"` opens Pivot's window with the wheel in it instead.
+//!
+//! `updates` (PV5-T01): `"ask"` (the default) checks once a day and tells
+//! the person when a newer Pivot is out, to install with a click; `"auto"`
+//! installs it by itself (chosen, with the administrator password once,
+//! that is the consent); `"off"` never checks. `update-last-check` (seconds
+//! since 1970) and `update-skipped` (a version not to mention again) go
+//! with it.
 
 use std::path::{Path, PathBuf};
 
@@ -80,24 +87,92 @@ pub fn opens() -> Opens {
     opens_in(&file())
 }
 
-/// Writes the choice and keeps every other setting in the file (a host
-/// writes the same file). Written whole to a new file, then renamed over.
-pub fn set_opens_in(path: &Path, opens: Opens) -> std::io::Result<()> {
+/// Writes one setting and keeps every other in the file (a host writes the
+/// same file). Written whole to a new file, then renamed over.
+pub fn set_in(path: &Path, key: &str, new: Value) -> std::io::Result<()> {
     let mut value = match read(path) {
         Some(Value::Object(map)) => Value::Object(map),
         _ => Value::Object(Default::default()),
     };
+    value[key] = new;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let temporary = path.with_extension("json.new");
+    std::fs::write(&temporary, serde_json::to_vec_pretty(&value)?)?;
+    std::fs::rename(&temporary, path)
+}
+
+pub fn set_opens_in(path: &Path, opens: Opens) -> std::io::Result<()> {
     let word = match opens {
         Opens::Wheel => "wheel",
         Opens::Window => "window",
     };
-    value["opens"] = Value::from(word);
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
+    set_in(path, "opens", Value::from(word))
+}
+
+/// What Pivot does about its updates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Updates {
+    /// Check daily and tell the person (the default).
+    Ask,
+    /// Install by itself.
+    Auto,
+    /// Never check.
+    Off,
+}
+
+impl Updates {
+    pub fn word(self) -> &'static str {
+        match self {
+            Updates::Ask => "ask",
+            Updates::Auto => "auto",
+            Updates::Off => "off",
+        }
     }
-    let new = path.with_extension("json.new");
-    std::fs::write(&new, serde_json::to_vec_pretty(&value)?)?;
-    std::fs::rename(&new, path)
+
+    pub fn from_word(word: &str) -> Option<Updates> {
+        match word {
+            "ask" => Some(Updates::Ask),
+            "auto" => Some(Updates::Auto),
+            "off" => Some(Updates::Off),
+            _ => None,
+        }
+    }
+}
+
+pub fn updates_in(path: &Path) -> Updates {
+    text_in(path, "updates").as_deref().and_then(Updates::from_word).unwrap_or(Updates::Ask)
+}
+
+pub fn updates() -> Updates {
+    updates_in(&file())
+}
+
+pub fn set_updates(updates: Updates) -> std::io::Result<()> {
+    set_in(&file(), "updates", Value::from(updates.word()))
+}
+
+/// When updates were last checked, seconds since 1970 (0: never).
+pub fn last_check_in(path: &Path) -> i64 {
+    read(path).and_then(|v| v.get("update-last-check")?.as_i64()).unwrap_or(0)
+}
+
+pub fn last_check() -> i64 {
+    last_check_in(&file())
+}
+
+pub fn set_last_check(when: i64) -> std::io::Result<()> {
+    set_in(&file(), "update-last-check", Value::from(when))
+}
+
+/// The version the person chose not to hear about again.
+pub fn skipped() -> String {
+    text_in(&file(), "update-skipped").unwrap_or_default()
+}
+
+pub fn set_skipped(version: &str) -> std::io::Result<()> {
+    set_in(&file(), "update-skipped", Value::from(version))
 }
 
 pub fn set_opens(opens: Opens) -> std::io::Result<()> {
@@ -183,6 +258,22 @@ mod tests {
         let fresh = d.join("new").join("settings.json");
         set_opens_in(&fresh, Opens::Window).unwrap();
         assert_eq!(opens_in(&fresh), Opens::Window, "the folder is made");
+    }
+
+    #[test]
+    fn updates_ask_unless_chosen_otherwise() {
+        let d = dir("updates");
+        let settings = d.join("settings.json");
+        assert_eq!(updates_in(&settings), Updates::Ask, "no file: ask");
+        assert_eq!(last_check_in(&settings), 0);
+        set_opens_in(&settings, Opens::Window).unwrap();
+        set_in(&settings, "updates", Value::from("auto")).unwrap();
+        set_in(&settings, "update-last-check", Value::from(1_800_000_000i64)).unwrap();
+        assert_eq!(updates_in(&settings), Updates::Auto);
+        assert_eq!(last_check_in(&settings), 1_800_000_000);
+        assert_eq!(opens_in(&settings), Opens::Window, "the other settings are kept");
+        set_in(&settings, "updates", Value::from("sometimes")).unwrap();
+        assert_eq!(updates_in(&settings), Updates::Ask, "an unknown word: the default");
     }
 
     #[test]
