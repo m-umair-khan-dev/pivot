@@ -143,6 +143,14 @@ Item {
     // The wheel's centre, kept so the whole ring stays inside the parent.
     property real cx: 0
     property real cy: 0
+    // On a small screen with large text (720p at text scale 2) the ring can
+    // be larger than the window: then it is drawn smaller, as a whole, so
+    // nothing is cut off. Shapes and text stay sharp at any scale.
+    readonly property real edgeMargin: 8
+    readonly property real fit: width > 0 && height > 0
+        ? Math.max(0.3, Math.min(1, (Math.min(width, height) - 2 * edgeMargin) / (2 * outerRadius)))
+        : 1
+    readonly property real shownRadius: outerRadius * fit
 
     anchors.fill: parent
     visible: false
@@ -160,8 +168,8 @@ Item {
         current = 0
         showingMore = false
         engaged = false
-        cx = Math.max(outerRadius, Math.min(width - outerRadius, x))
-        cy = Math.max(outerRadius, Math.min(height - outerRadius, y))
+        cx = Math.max(shownRadius, Math.min(width - shownRadius, x))
+        cy = Math.max(shownRadius, Math.min(height - shownRadius, y))
         visible = true
         opener.restart()
         forceActiveFocus()
@@ -263,10 +271,17 @@ Item {
 
     Item {
         id: ring
+        objectName: "ring"
         x: wheel.cx - width / 2
         y: wheel.cy - height / 2
         width: wheel.outerRadius * 2
         height: width
+        transform: Scale {
+            origin.x: ring.width / 2
+            origin.y: ring.height / 2
+            xScale: wheel.fit
+            yScale: wheel.fit
+        }
 
 
         // The wedges: drawn first, so the labels and the hub sit above them.

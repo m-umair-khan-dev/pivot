@@ -16,7 +16,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image quality pdf-markdown-review test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
+.PHONY: help image quality pdf-markdown-review test dbus-test render-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -42,6 +42,9 @@ test: image volumes ## Unit and engine tests, sandbox on and forced off
 dbus-test: build ## The Pivot1 D-Bus contract against a real pivot-app, on a private bus
 	$(RUN) dbus-run-session -- python3 -m pytest -q -p no:cacheprovider tests/dbus
 	$(RUN) env PIVOT_APP=/var/cache/cargo-target/debug/pivot-app dbus-run-session -- cargo test -p pivot-client --test live -- --test-threads=1
+
+render-test: image volumes ## The wheel drawn at 720p to 4K, scales 1-2 and text sizes 1-2: it must fit; pictures into artifacts/render/
+	$(RUN) python3 -m pytest -q -p no:cacheprovider tests/render
 
 dist: image volumes ## Build optimised pivot, pivot-app, the drag helper and the PDF to Markdown helper into dist/
 	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown && mkdir -p dist && cd /var/cache/cargo-target/release && cp pivot pivot-app pivot-drag pivot-pdf-markdown /workspace/dist/'
@@ -117,7 +120,7 @@ lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
 	$(RUN) cargo clippy --workspace --all-targets -- -D warnings
 	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck packaging/build-deb'
-	$(RUN) python3 -m pyflakes tests/dbus data/integrations/nautilus/pivot.py
+	$(RUN) python3 -m pyflakes tests/dbus tests/render data/integrations/nautilus/pivot.py
 	$(RUN) sh -c 'node --check $(EXT_DIR)/extension.js && python3 -m json.tool $(EXT_DIR)/metadata.json >/dev/null' 
 
 fmt: image volumes ## Format the code
