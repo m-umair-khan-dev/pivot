@@ -82,6 +82,7 @@ install: dist ## Install the command, the app, its desktop entry, D-Bus activati
 	install -D -m 0644 data/integrations/dolphin/pivot.desktop $(DATA)/kio/servicemenus/pivot.desktop
 	install -D -m 0644 data/integrations/nautilus/pivot.py $(DATA)/nautilus-python/extensions/pivot.py
 	install -D -m 0644 data/integrations/nemo/pivot.nemo_action $(DATA)/nemo/actions/pivot.nemo_action
+	install -D -m 0644 data/integrations/file-manager-actions/pivot.desktop $(DATA)/file-manager/actions/pivot.desktop
 	-update-desktop-database $(DATA)/applications 2>/dev/null
 	@missing=""; command -v ffmpeg >/dev/null || missing="$$missing ffmpeg"; \
 	  command -v vips >/dev/null || missing="$$missing libvips-tools"; \
@@ -96,7 +97,7 @@ uninstall: ## Remove everything install put in place
 	cd data/icons && find hicolor -type f -exec rm -f $(DATA)/icons/{} \;
 	rm -rf $(DATA)/pivot/qml/Pivot/Screens
 	rm -f "$(DATA)/nautilus/scripts/Convert with Pivot" $(DATA)/kio/servicemenus/pivot.desktop $(DATA)/nemo/actions/pivot.nemo_action
-	rm -f $(DATA)/nautilus-python/extensions/pivot.py
+	rm -f $(DATA)/nautilus-python/extensions/pivot.py $(DATA)/file-manager/actions/pivot.desktop
 	-update-desktop-database $(DATA)/applications 2>/dev/null
 
 quality: build ## P6's quality review on a fixed set of real documents (downloads them), into tests/quality/results.md

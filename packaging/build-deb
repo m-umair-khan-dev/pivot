@@ -41,6 +41,8 @@ sed 's|@BINDIR@|/usr/bin|' "data/$app_id.service.in" > "$root/usr/share/dbus-1/s
 # File managers that read system-wide entries.
 install -D -m 0644 data/integrations/dolphin/pivot.desktop "$root/usr/share/kio/servicemenus/pivot.desktop"
 install -D -m 0644 data/integrations/nemo/pivot.nemo_action "$root/usr/share/nemo/actions/pivot.nemo_action"
+# PCManFM and PCManFM-Qt read this themselves; Caja with caja-actions.
+install -D -m 0644 data/integrations/file-manager-actions/pivot.desktop "$root/usr/share/file-manager/actions/pivot.desktop"
 # GNOME Files reads scripts per user only: a nautilus-python extension gives
 # every user Convert with Pivot… (python3-nautilus is Recommended).
 install -D -m 0644 data/integrations/nautilus/pivot.py "$root/usr/share/nautilus-python/extensions/pivot.py"
@@ -65,7 +67,7 @@ Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
 Installed-Size: ${size}
 Depends: ${shlibs}, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
 Recommends: python3-nautilus, ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
-Suggests: steward
+Suggests: steward, caja-actions
 Section: utils
 Priority: optional
 Homepage: https://github.com/m-umair-khan-dev/pivot
