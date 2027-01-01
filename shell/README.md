@@ -6,8 +6,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Pivot Drag Wheel (GNOME Shell extension, P4)
 
 While you drag files from any app (Files, the desktop, a browser's
-downloads), press and release Shift: Pivot's wheel opens under the pointer.
-Drop on a format to convert. The original stays.
+downloads), press and release Shift, or hold Shift before you start the
+drag: Pivot's wheel opens under the pointer. Drop on a format to convert.
+The original stays: Pivot takes the drop as a copy, even though Shift
+usually asks for a move.
 
 ## How it works
 
@@ -16,7 +18,8 @@ but not what is being dragged. So the extension does only the gesture:
 
 1. During a drag it reads Shift every 40 ms (`global.get_pointer()`); between
    drags it does nothing but keep two signal connections.
-2. On a tap (Shift pressed and released within 450 ms) it calls
+2. With Shift held as the drag starts, or on a tap (Shift pressed and
+   released within 450 ms), it calls
    `io.github.m_umair_khan_dev.pivot.Shell1.ShowDropTarget(x, y)` on the
    session bus (Pivot starts on demand) and moves Pivot's "Pivot Drop Wheel"
    window under the pointer, above other windows.

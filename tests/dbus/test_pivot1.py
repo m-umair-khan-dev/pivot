@@ -181,6 +181,39 @@ def test_PV2_09_a_second_start_hands_its_files_to_the_running_pivot(bus, service
     assert service.poll() is None
 
 
+def floating_lines(home):
+    log = (home / "pivot-app.log").read_text()
+    return [line for line in log.splitlines() if "pivot: floating wheel at" in line]
+
+
+def test_PV2_13_files_from_a_file_manager_get_the_wheel_on_its_own(bus, service, home):
+    """PV2-T15: no window, the wheel alone, in a window over the whole work
+    area. Qt's offscreen platform reports a pointer at 10,10, so the wheel is
+    placed there; with none it would take the middle."""
+    picture = png(home / "files" / "red.png")
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    second = subprocess.run([APP, str(picture)], env=env, timeout=20, capture_output=True)
+    assert second.returncode == 0, second.stderr
+    assert wait_until(lambda: floating_lines(home), 10), (home / "pivot-app.log").read_text()
+    line = floating_lines(home)[0]
+    assert "(pointer)" in line or "(middle)" in line, line
+    assert line.endswith(" in 800x800"), "the offscreen screen, whole: " + line
+
+
+def test_PV2_14_open_in_a_window_keeps_the_window(bus, service, home):
+    """PV2-T15: the setting (default off) brings back the window."""
+    (home / "config" / "pivot").mkdir(exist_ok=True)
+    (home / "config" / "pivot" / "settings.json").write_text('{"opens": "window"}')
+    picture = png(home / "files" / "red.png")
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    second = subprocess.run([APP, str(picture)], env=env, timeout=20, capture_output=True)
+    assert second.returncode == 0, second.stderr
+    def log():
+        return (home / "pivot-app.log").read_text()
+    assert wait_until(lambda: "pivot: wheel in the window" in log(), 10), log()
+    assert floating_lines(home) == []
+
+
 def test_PV2_10_the_service_ends_when_nothing_needs_it(bus, service):
     assert wait_until(lambda: service.poll() is not None, 15), "the idle service did not end"
     assert service.returncode == 0

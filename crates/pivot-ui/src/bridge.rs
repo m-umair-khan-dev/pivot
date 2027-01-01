@@ -260,6 +260,28 @@ pub mod qobject {
         #[cxx_name = "shiftHeld"]
         fn shift_held(self: &PivotHost) -> bool;
 
+        /// Whether files from other programs open Pivot's window rather
+        /// than the wheel on its own (settings `opens`, PV2-T15).
+        #[qinvokable]
+        #[cxx_name = "opensInWindow"]
+        fn opens_in_window(self: &PivotHost) -> bool;
+
+        /// Keeps that choice in Pivot's settings file.
+        #[qinvokable]
+        #[cxx_name = "setOpensInWindow"]
+        fn set_opens_in_window(self: &PivotHost, window: bool);
+
+        /// A desktop notification; `reveal` (a `file://` URI, or empty)
+        /// gives it a button that shows that file in its folder.
+        #[qinvokable]
+        fn notify(
+            self: &PivotHost,
+            summary: &QString,
+            body: &QString,
+            reveal: &QString,
+            show_label: &QString,
+        );
+
         /// An embedding app hands over its look (appearance.schema.json);
         /// Pivot1 clients get it from GetAppearance and AppearanceChanged.
         #[qinvokable]
@@ -569,6 +591,31 @@ impl qobject::PivotHost {
 
     fn starts_hidden(&self) -> bool {
         host::start_hidden()
+    }
+
+    fn opens_in_window(&self) -> bool {
+        settings::opens() == settings::Opens::Window
+    }
+
+    fn set_opens_in_window(&self, window: bool) {
+        let opens = if window {
+            settings::Opens::Window
+        } else {
+            settings::Opens::Wheel
+        };
+        if let Err(e) = settings::set_opens(opens) {
+            eprintln!("pivot-app: could not save the setting: {e}");
+        }
+    }
+
+    fn notify(&self, summary: &QString, body: &QString, reveal: &QString, show_label: &QString) {
+        let reveal = reveal.to_string();
+        crate::notify::send(
+            &summary.to_string(),
+            &body.to_string(),
+            (!reveal.is_empty()).then_some(reveal.as_str()),
+            &show_label.to_string(),
+        );
     }
 
     fn appearance(&self) -> QString {

@@ -20,6 +20,7 @@ depends=(qt6-base qt6-declarative qt6-wayland glib2 bubblewrap shared-mime-info 
 makedepends=(rustup git pkgconf mold)
 optdepends=(
   'python-nautilus: Convert with Pivot… in GNOME Files'
+  'caja-actions: Convert with Pivot… in Caja (MATE)'
   'ffmpeg: video and sound'
   'libvips: pictures'
   'libraw: camera RAW pictures'
@@ -68,6 +69,7 @@ package() {
   sed 's|@BINDIR@|/usr/bin|' "data/${_appid}.service.in" > "${pkgdir}/usr/share/dbus-1/services/${_appid}.service"
   install -Dm644 data/integrations/dolphin/pivot.desktop "${pkgdir}/usr/share/kio/servicemenus/pivot.desktop"
   install -Dm644 data/integrations/nemo/pivot.nemo_action "${pkgdir}/usr/share/nemo/actions/pivot.nemo_action"
+  install -Dm644 data/integrations/file-manager-actions/pivot.desktop "${pkgdir}/usr/share/file-manager/actions/pivot.desktop"
   install -Dm644 data/integrations/nautilus/pivot.py "${pkgdir}/usr/share/nautilus-python/extensions/pivot.py"
   install -Dm644 "shell/${_ext}/metadata.json" "${pkgdir}/usr/share/gnome-shell/extensions/${_ext}/metadata.json"
   install -Dm644 "shell/${_ext}/extension.js" "${pkgdir}/usr/share/gnome-shell/extensions/${_ext}/extension.js"
