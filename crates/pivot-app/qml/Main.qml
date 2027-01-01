@@ -23,7 +23,9 @@ Window {
     // something needs it.
     visible: false
     Component.onCompleted: if (!host.startsHidden()) show()
-    onVisibleChanged: host.windowVisible(visible)
+    // The app ends by itself only while none of its windows is on screen.
+    readonly property bool anyShown: visible || floatWin.visible
+    onAnyShownChanged: host.windowVisible(anyShown)
     // Closed while jobs run (or started for D-Bus), the window hides and the
     // app ends by itself once nothing needs it.
     onClosing: (close) => {
@@ -85,7 +87,13 @@ Window {
     PivotHost {
         id: host
         onWheelRequested: (token, uris, x, y, outputFolder) => {
+            // Files from a file manager or another program: the wheel on its
+            // own, under the pointer, unless "Open in a window" is chosen.
+            if (!win.visible && !host.opensInWindow()
+                    && floatWin.summon(JSON.parse(uris), token, outputFolder))
+                return
             win.show(); win.raise(); win.requestActivate()
+            console.info("pivot: wheel in the window")
             win.wheelToken = token
             win.wheelFolder = outputFolder
             win.openWheel(JSON.parse(uris), win.width / 2, (win.height - jobs.height) / 2)
@@ -103,6 +111,14 @@ Window {
         // The GNOME Shell extension saw a Shift tap during a drag (P4).
         onDropTargetRequested: (x, y) => dropWin.summon()
         onDropTargetDismissed: dropWin.dismiss()
+        // A job the floating wheel started, ended while no window shows it.
+        onJobFinished: (id, result) => {
+            if (floatWin.jobs.indexOf(id) < 0)
+                return
+            floatWin.jobs = floatWin.jobs.filter(j => j !== id)
+            if (!win.visible)
+                win.announce(result ? JSON.parse(result) : null)
+        }
         onAllowRequested: (token, app) => {
             win.show(); win.raise(); win.requestActivate()
             win.allowToken = token
@@ -158,6 +174,26 @@ Window {
             host.wheelClosed(wheelToken, job)
             wheelToken = -1
             wheelFolder = ""
+        }
+    }
+
+    function fileName(uri) {
+        return decodeURIComponent(String(uri).split("/").pop() || "")
+    }
+
+    function announce(result) {
+        if (!result)
+            return
+        const outputs = result.outputs || []
+        if (result.state === "done" && outputs.length) {
+            const first = String(outputs[0].output)
+            const folder = first.substring(0, first.lastIndexOf("/"))
+            host.notify(outputs.length === 1 ? qsTr("Saved %1").arg(fileName(first))
+                                             : qsTr("Saved %1 files").arg(outputs.length),
+                        qsTr("In %1").arg(fileName(folder)), first, qsTr("Show in Folder"))
+        } else if (result.state === "failed") {
+            host.notify(qsTr("Pivot could not finish"),
+                        result.error ? result.error.message : qsTr("Failed"), "", "")
         }
     }
 
@@ -241,6 +277,67 @@ Window {
                 Accessible.role: Accessible.AlertMessage
                 Accessible.name: text
             }
+            // PV2-T15: files from a file manager get the wheel on its own,
+            // under the pointer. This brings back the window instead.
+            Rectangle {
+                id: opensToggle
+                objectName: "opensInWindow"
+                property bool checked: host.opensInWindow()
+                function flip() { checked = !checked; host.setOpensInWindow(checked) }
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, opensRow.implicitWidth + 20)
+                height: Math.max(44, opensText.implicitHeight + 16)
+                radius: win.theme.radiusSmall
+                color: opensArea.containsMouse ? win.theme.surface : "transparent"
+                border.color: activeFocus ? win.theme.focus : "transparent"
+                border.width: 2
+                activeFocusOnTab: true
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: opensText.text
+                Accessible.checkable: true
+                Accessible.checked: checked
+                Accessible.onPressAction: flip()
+                Keys.onSpacePressed: flip()
+                Row {
+                    id: opensRow
+                    anchors.centerIn: parent
+                    spacing: 10
+                    layoutDirection: Qt.application.layoutDirection
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18 * win.theme.textScale
+                        height: width
+                        radius: 4
+                        color: opensToggle.checked ? win.theme.accent : "transparent"
+                        border.color: opensToggle.checked ? win.theme.accent : win.theme.muted
+                        border.width: 2
+                        PivotIcon {
+                            anchors.centerIn: parent
+                            visible: opensToggle.checked
+                            name: "check"
+                            size: parent.width - 2
+                            stroke: 2.5
+                            color: win.theme.accentInk
+                        }
+                    }
+                    Text {
+                        id: opensText
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, opensToggle.parent.width - 60)
+                        wrapMode: Text.Wrap
+                        text: qsTr("Open files from other apps in this window")
+                        color: win.theme.muted
+                        font.pixelSize: win.theme.smallPx
+                        font.family: win.theme.family
+                    }
+                }
+                MouseArea {
+                    id: opensArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: opensToggle.flip()
+                }
+            }
         }
 
         DropArea {
@@ -250,7 +347,9 @@ Window {
             onDropped: (event) => {
                 if (!event.hasUrls)
                     return
-                event.acceptProposedAction()
+                // Always a copy: with Shift held the source proposes a move,
+                // and a source may remove the originals after one (PV2-T15).
+                event.accept(Qt.CopyAction)
                 const p = dropZone.mapToItem(win.contentItem, event.x, event.y)
                 win.openWheel(win.urlsToUris(event.urls), p.x, p.y)
             }
@@ -370,6 +469,98 @@ Window {
                     }
                 }
             }
+        }
+    }
+
+    // The floating wheel (PV2-T15): files from a file manager, or another
+    // program's ShowWheel, get the wheel on its own under the pointer, with
+    // no window around it. It is a transparent window over the work area:
+    // the compositor says where the pointer is as it appears (Wayland gives
+    // no other way to ask), and the wheel keeps inside it near the edges. A
+    // click beside the wheel, Escape or another window closes it. "Open
+    // files from other apps in this window" (settings `opens`) brings back
+    // the window.
+    Window {
+        id: floatWin
+        objectName: "floatingWheelWindow"
+        title: "Pivot Wheel"
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        color: "transparent"
+        visible: false
+
+        property var uris: []
+        property var model: null
+        property int token: -1
+        property string folder: ""
+        property bool placed: false
+        property bool wasActive: false
+        property var jobs: []   // started here; announced when they end
+
+        // False when there is nothing to offer: the window says why instead.
+        function summon(list, token_, folder_) {
+            const m = JSON.parse(host.wheel(JSON.stringify(list), floatWheel.rtl))
+            if (m.error || !m.petals || !m.petals.length)
+                return false
+            uris = list
+            model = m
+            token = token_
+            folder = folder_
+            placed = false
+            wasActive = false
+            showMaximized()
+            raise()
+            requestActivate()
+            placeLate.restart()
+            return true
+        }
+        function place(x, y, how) {
+            if (placed || !visible)
+                return
+            placed = true
+            placeLate.stop()
+            floatWheel.open(model, x, y)
+            floatWheel.forceActiveFocus()
+            console.info("pivot: floating wheel at " + Math.round(x) + "," + Math.round(y)
+                         + " (" + how + ") in " + width + "x" + height)
+        }
+        function finish(job) {
+            if (job >= 0)
+                jobs = jobs.concat([job])
+            if (token >= 0) {
+                host.wheelClosed(token, job)
+                token = -1
+            }
+            hide()
+        }
+        onActiveChanged: {
+            if (active)
+                wasActive = true
+            else if (wasActive && visible && floatWheel.visible)
+                floatWheel.cancel()
+        }
+
+        // Where the compositor tells nothing (no pointer over the screen, a
+        // touch screen), the middle of the work area.
+        Timer {
+            id: placeLate
+            interval: 700
+            onTriggered: floatWin.place(floatWin.width / 2, floatWin.height / 2, "middle")
+        }
+        HoverHandler {
+            id: pointer
+            onHoveredChanged: if (pointer.hovered)
+                floatWin.place(pointer.point.position.x, pointer.point.position.y, "pointer")
+            onPointChanged: if (pointer.hovered)
+                floatWin.place(pointer.point.position.x, pointer.point.position.y, "pointer")
+        }
+        Wheel {
+            id: floatWheel
+            objectName: "floatingWheel"
+            anchors.fill: parent
+            theme: win.theme
+            onChosen: (id) => floatWin.finish(host.run(id, JSON.stringify(floatWin.uris), floatWin.folder))
+            onDropped: (id, uris) => floatWin.finish(host.run(id, JSON.stringify(uris), floatWin.folder))
+            onCancelled: floatWin.finish(-1)
         }
     }
 

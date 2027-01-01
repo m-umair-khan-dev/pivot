@@ -22,7 +22,7 @@ use std::time::Duration;
 extern crate pivot_ui;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
-use pivot_ui::{host, service};
+use pivot_ui::{host, service, settings};
 
 const MAIN_QML: &str = "qrc:/qt/qml/Pivot/App/qml/Main.qml";
 /// How often the app checks whether it is still needed. Two idle checks in
@@ -72,6 +72,7 @@ fn idle() -> bool {
         && !host::waiting()
         && !service::busy()
         && host::queue().jobs().iter().all(|j| j.state.is_finished())
+        && !pivot_ui::notify::pending()
 }
 
 fn main() -> ExitCode {
@@ -86,7 +87,10 @@ fn main() -> ExitCode {
     if !args.service && service::forward(&args.uris) {
         return ExitCode::SUCCESS;
     }
-    host::set_start_hidden(args.service);
+    // Files from a file manager get the wheel on its own (PV2-T15), so the
+    // window stays hidden too, unless "Open in a window" is chosen.
+    let floating = !args.uris.is_empty() && settings::opens() == settings::Opens::Wheel;
+    host::set_start_hidden(args.service || floating);
 
     let mut app = QGuiApplication::new();
     if let Some(mut app) = app.as_mut() {

@@ -10,6 +10,10 @@
 //! works in: inside Steward, Steward's; Pivot's own windows follow the look
 //! Steward leaves in `$XDG_CONFIG_HOME/steward/appearance.json` while
 //! Pivot is turned on there. `"own"` keeps Pivot's own colours everywhere.
+//!
+//! `opens`: `"wheel"` (the default) shows the wheel on its own, under the
+//! pointer, when files come from a file manager or another program
+//! (PV2-T15). `"window"` opens Pivot's window with the wheel in it instead.
 
 use std::path::{Path, PathBuf};
 
@@ -39,18 +43,65 @@ pub fn host_look_file() -> PathBuf {
     config_dir().join("steward").join("appearance.json")
 }
 
-pub fn colours_in(path: &Path) -> Colours {
-    let value: Option<Value> = std::fs::read(path)
+fn read(path: &Path) -> Option<Value> {
+    std::fs::read(path)
         .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    match value
-        .as_ref()
-        .and_then(|v| v.get("colours"))
-        .and_then(Value::as_str)
-    {
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+}
+
+fn text_in(path: &Path, key: &str) -> Option<String> {
+    read(path)?.get(key)?.as_str().map(str::to_owned)
+}
+
+pub fn colours_in(path: &Path) -> Colours {
+    match text_in(path, "colours").as_deref() {
         Some("own") => Colours::Own,
         _ => Colours::Host,
     }
+}
+
+/// How Pivot shows the wheel for files another program hands it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opens {
+    /// On its own, under the pointer (the default).
+    Wheel,
+    /// In Pivot's window.
+    Window,
+}
+
+pub fn opens_in(path: &Path) -> Opens {
+    match text_in(path, "opens").as_deref() {
+        Some("window") => Opens::Window,
+        _ => Opens::Wheel,
+    }
+}
+
+pub fn opens() -> Opens {
+    opens_in(&file())
+}
+
+/// Writes the choice and keeps every other setting in the file (a host
+/// writes the same file). Written whole to a new file, then renamed over.
+pub fn set_opens_in(path: &Path, opens: Opens) -> std::io::Result<()> {
+    let mut value = match read(path) {
+        Some(Value::Object(map)) => Value::Object(map),
+        _ => Value::Object(Default::default()),
+    };
+    let word = match opens {
+        Opens::Wheel => "wheel",
+        Opens::Window => "window",
+    };
+    value["opens"] = Value::from(word);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let new = path.with_extension("json.new");
+    std::fs::write(&new, serde_json::to_vec_pretty(&value)?)?;
+    std::fs::rename(&new, path)
+}
+
+pub fn set_opens(opens: Opens) -> std::io::Result<()> {
+    set_opens_in(&file(), opens)
 }
 
 pub fn colours() -> Colours {
@@ -100,6 +151,38 @@ mod tests {
         assert_eq!(host_look_in(&settings, &look), None, "own colours");
         std::fs::write(&settings, r#"{"colours":"host"}"#).unwrap();
         assert!(host_look_in(&settings, &look).is_some());
+    }
+
+    #[test]
+    fn the_wheel_opens_on_its_own_unless_the_window_is_chosen() {
+        let d = dir("opens");
+        let settings = d.join("settings.json");
+        assert_eq!(opens_in(&settings), Opens::Wheel, "no file: the wheel");
+        std::fs::write(&settings, r#"{"colours":"own"}"#).unwrap();
+        set_opens_in(&settings, Opens::Window).unwrap();
+        assert_eq!(opens_in(&settings), Opens::Window);
+        assert_eq!(
+            colours_in(&settings),
+            Colours::Own,
+            "the other setting is kept"
+        );
+        set_opens_in(&settings, Opens::Wheel).unwrap();
+        assert_eq!(opens_in(&settings), Opens::Wheel);
+        std::fs::write(&settings, "not json").unwrap();
+        assert_eq!(
+            opens_in(&settings),
+            Opens::Wheel,
+            "a broken file: the default"
+        );
+        set_opens_in(&settings, Opens::Window).unwrap();
+        assert_eq!(
+            opens_in(&settings),
+            Opens::Window,
+            "a broken file is replaced"
+        );
+        let fresh = d.join("new").join("settings.json");
+        set_opens_in(&fresh, Opens::Window).unwrap();
+        assert_eq!(opens_in(&fresh), Opens::Window, "the folder is made");
     }
 
     #[test]
