@@ -304,7 +304,9 @@ fn register_updates(connection: &gio::DBusConnection) {
         .register_object(PATH, &interface)
         .method_call(|_, _, _, _, method, params, invocation| match method {
             "State" => {
-                invocation.return_value(Some(&(crate::update::state_json().to_string(),).to_variant()));
+                invocation.return_value(Some(
+                    &(crate::update::state_json().to_string(),).to_variant(),
+                ));
             }
             "Check" => {
                 crate::update::check(true);

@@ -171,7 +171,10 @@ pub fn parse_release(json: &Value) -> Option<Release> {
     if json["draft"].as_bool() == Some(true) || json["prerelease"].as_bool() == Some(true) {
         return None;
     }
-    let version = json["tag_name"].as_str()?.trim_start_matches('v').to_string();
+    let version = json["tag_name"]
+        .as_str()?
+        .trim_start_matches('v')
+        .to_string();
     parts(&version)?;
     let assets = json["assets"]
         .as_array()
@@ -222,7 +225,12 @@ pub fn is_newer(current: &str, latest: &str) -> bool {
 /// The .deb of `package` for Ubuntu `ubuntu` in a release, with the
 /// release's SHA256SUMS. `kwin` picks the pivot-kwin build for that KWin
 /// version (`pivot-kwin_0.2.0-1~ubuntu26.10+kwin6.7.5_amd64.deb`).
-pub fn pick_deb(release: &Release, package: &str, ubuntu: &str, kwin: Option<&str>) -> Option<(Asset, Asset)> {
+pub fn pick_deb(
+    release: &Release,
+    package: &str,
+    ubuntu: &str,
+    kwin: Option<&str>,
+) -> Option<(Asset, Asset)> {
     let prefix = format!("{package}_");
     let tag = match kwin {
         Some(kwin) => format!("ubuntu{ubuntu}+kwin{kwin}_"),
@@ -266,7 +274,9 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
 /// The proxy the system would use for `url` (GNOME's setting through GIO,
 /// which also reads the `*_proxy` variables).
 fn proxy_for(url: &str) -> Option<ureq::Proxy> {
-    let found = gio::ProxyResolver::default().lookup(url, gio::Cancellable::NONE).ok()?;
+    let found = gio::ProxyResolver::default()
+        .lookup(url, gio::Cancellable::NONE)
+        .ok()?;
     found
         .iter()
         .map(|p| p.as_str())
@@ -293,7 +303,10 @@ fn classify(error: &ureq::Error) -> Problem {
         matches!(
             e,
             rustls::Error::InvalidCertificate(
-                C::Expired | C::ExpiredContext { .. } | C::NotValidYet | C::NotValidYetContext { .. }
+                C::Expired
+                    | C::ExpiredContext { .. }
+                    | C::NotValidYet
+                    | C::NotValidYetContext { .. }
             )
         )
     };
@@ -356,8 +369,8 @@ fn fetch_latest(url: &str) -> Result<Release, Problem> {
 /// SHA256SUMS lists.
 fn fetch_from_page(url: &str) -> Result<Release, Problem> {
     let (_, landed) = get_text(url, None, 8 * 1024 * 1024)?;
-    let (version, page, download) =
-        release_from_address(&landed).ok_or_else(|| Problem::Other(format!("no release at {landed}")))?;
+    let (version, page, download) = release_from_address(&landed)
+        .ok_or_else(|| Problem::Other(format!("no release at {landed}")))?;
     let (sums, _) = get_text(&format!("{download}SHA256SUMS"), None, 1024 * 1024)?;
     Ok(release_from_sums(&version, &page, &download, &sums))
 }
@@ -372,7 +385,11 @@ pub fn release_from_address(address: &str) -> Option<(String, String, String)> {
     if tag.contains('/') {
         return None;
     }
-    Some((version, address.to_string(), format!("{base}/releases/download/{tag}/")))
+    Some((
+        version,
+        address.to_string(),
+        format!("{base}/releases/download/{tag}/"),
+    ))
 }
 
 pub fn release_from_sums(version: &str, page: &str, download: &str, sums: &str) -> Release {
@@ -410,7 +427,8 @@ pub fn download(asset: &Asset, sums: &Asset, folder: &Path) -> Result<PathBuf, S
         .limit(1024 * 1024)
         .read_to_string()
         .map_err(|e| e.to_string())?;
-    let expected = expected_sum(&list, &asset.name).ok_or_else(|| format!("no checksum for {}", asset.name))?;
+    let expected = expected_sum(&list, &asset.name)
+        .ok_or_else(|| format!("no checksum for {}", asset.name))?;
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let path = folder.join(&asset.name);
     let partial = folder.join(format!("{}.part", asset.name));
@@ -418,7 +436,11 @@ pub fn download(asset: &Asset, sums: &Asset, folder: &Path) -> Result<PathBuf, S
         .get(&asset.url)
         .call()
         .map_err(|e| e.to_string())?;
-    let mut reader = response.body_mut().with_config().limit(512 * 1024 * 1024).reader();
+    let mut reader = response
+        .body_mut()
+        .with_config()
+        .limit(512 * 1024 * 1024)
+        .reader();
     let mut file = std::fs::File::create(&partial).map_err(|e| e.to_string())?;
     let mut buffer = vec![0u8; 64 * 1024];
     loop {
@@ -433,7 +455,9 @@ pub fn download(asset: &Asset, sums: &Asset, folder: &Path) -> Result<PathBuf, S
     let actual = sha256_file(&partial).map_err(|e| e.to_string())?;
     if actual != expected {
         let _ = std::fs::remove_file(&partial);
-        return Err(format!("the download does not match its checksum ({actual})"));
+        return Err(format!(
+            "the download does not match its checksum ({actual})"
+        ));
     }
     std::fs::rename(&partial, &path).map_err(|e| e.to_string())?;
     Ok(path)
@@ -454,7 +478,10 @@ mod tests {
 
     #[test]
     fn editions_from_the_build_label() {
-        assert_eq!(Edition::from_label(Some("ubuntu-26.10")), Edition::Deb("26.10".into()));
+        assert_eq!(
+            Edition::from_label(Some("ubuntu-26.10")),
+            Edition::Deb("26.10".into())
+        );
         assert_eq!(Edition::from_label(Some("arch")), Edition::Arch);
         assert_eq!(Edition::from_label(Some("ubuntu-latest")), Edition::Source);
         assert_eq!(Edition::from_label(None), Edition::Source);
@@ -475,9 +502,23 @@ mod tests {
         assert_eq!(sums.name, "SHA256SUMS");
         assert!(pick_deb(&r, PACKAGE, "26.04", None).is_none());
         let (kwin, _) = pick_deb(&r, KWIN_PACKAGE, "26.10", Some("6.7.5")).unwrap();
-        assert_eq!(kwin.name, "pivot-kwin_0.2.0-1~ubuntu26.10+kwin6.7.5_amd64.deb");
-        assert!(pick_deb(&r, KWIN_PACKAGE, "26.10", Some("6.8.0")).is_none(), "another KWin's plugin never");
-        assert!(pick_deb(&release(&["pivot_0.2.0-1~ubuntu26.10_amd64.deb"]), PACKAGE, "26.10", None).is_none());
+        assert_eq!(
+            kwin.name,
+            "pivot-kwin_0.2.0-1~ubuntu26.10+kwin6.7.5_amd64.deb"
+        );
+        assert!(
+            pick_deb(&r, KWIN_PACKAGE, "26.10", Some("6.8.0")).is_none(),
+            "another KWin's plugin never"
+        );
+        assert!(
+            pick_deb(
+                &release(&["pivot_0.2.0-1~ubuntu26.10_amd64.deb"]),
+                PACKAGE,
+                "26.10",
+                None
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -499,13 +540,24 @@ mod tests {
 
     #[test]
     fn sums_and_the_page_fallback() {
-        let sums = format!("{}  pivot_0.2.0-1~ubuntu26.10_amd64.deb\n{}  other.deb\n", "A".repeat(64), "b".repeat(64));
-        assert_eq!(expected_sum(&sums, "pivot_0.2.0-1~ubuntu26.10_amd64.deb"), Some("a".repeat(64)));
+        let sums = format!(
+            "{}  pivot_0.2.0-1~ubuntu26.10_amd64.deb\n{}  other.deb\n",
+            "A".repeat(64),
+            "b".repeat(64)
+        );
+        assert_eq!(
+            expected_sum(&sums, "pivot_0.2.0-1~ubuntu26.10_amd64.deb"),
+            Some("a".repeat(64))
+        );
         assert_eq!(expected_sum(&sums, "missing.deb"), None);
         let (version, _, download) =
-            release_from_address("https://github.com/m-umair-khan-dev/pivot/releases/tag/v0.2.0").unwrap();
+            release_from_address("https://github.com/m-umair-khan-dev/pivot/releases/tag/v0.2.0")
+                .unwrap();
         assert_eq!(version, "0.2.0");
-        assert_eq!(download, "https://github.com/m-umair-khan-dev/pivot/releases/download/v0.2.0/");
+        assert_eq!(
+            download,
+            "https://github.com/m-umair-khan-dev/pivot/releases/download/v0.2.0/"
+        );
         let r = release_from_sums(&version, "page", &download, &sums);
         assert!(pick_deb(&r, PACKAGE, "26.10", None).is_some());
         assert!(release_from_address("https://github.com/x/y/releases/tag/v0.2.0-rc1").is_none());

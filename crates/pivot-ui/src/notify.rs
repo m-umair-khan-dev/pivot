@@ -100,7 +100,10 @@ pub fn send_action(summary: &str, body: &str, label: &str, run: fn()) {
     let actions: Vec<String> = vec![RUN.into(), label.into()];
     let mut hints: HashMap<String, Variant> = HashMap::new();
     hints.insert("desktop-entry".into(), DESKTOP_ID.to_variant());
-    let params = ("Pivot", 0u32, DESKTOP_ID, summary, body, actions, hints, -1i32).to_variant();
+    let params = (
+        "Pivot", 0u32, DESKTOP_ID, summary, body, actions, hints, -1i32,
+    )
+        .to_variant();
     state().alive_until = Some(Instant::now() + KEEP);
     bus.call(
         Some(NOTIFICATIONS),

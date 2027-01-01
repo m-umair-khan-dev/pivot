@@ -33,7 +33,12 @@ const DISABLE: &str = "io.github.m_umair_khan_dev.pivot.update.disable";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let result = match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+    let result = match args
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
         ["enable"] => enable(),
         ["disable"] => disable(),
         ["install"] => install(),
@@ -80,7 +85,8 @@ fn plain_user(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some(c) if c.is_ascii_lowercase() || c == '_')
         && name.len() <= 32
-        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '-' | '.'))
+        && chars
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '-' | '.'))
 }
 
 fn rule_text(user: &str) -> String {
@@ -110,7 +116,9 @@ fn disable() -> Result<String, String> {
     caller()?;
     match std::fs::remove_file(RULE) {
         Ok(()) => Ok("automatic updates off".into()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok("automatic updates were off".into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            Ok("automatic updates were off".into())
+        }
         Err(e) => Err(e.to_string()),
     }
 }
@@ -123,7 +131,9 @@ fn this_release() -> Result<String, String> {
     let os = std::fs::read_to_string("/etc/os-release").map_err(|e| e.to_string())?;
     match os_version(&os) {
         Some(system) if system == release => Ok(release),
-        Some(system) => Err(format!("this Pivot is for Ubuntu {release}, the system is {system}")),
+        Some(system) => Err(format!(
+            "this Pivot is for Ubuntu {release}, the system is {system}"
+        )),
         None => Err("cannot read the system's release".into()),
     }
 }
@@ -166,15 +176,27 @@ fn deb_field(file: &Path, field: &str) -> Result<String, String> {
 }
 
 /// Downloads `package`'s .deb and checks it is that package at `version`.
-fn fetch(latest: &update::Release, package: &str, release: &str, kwin: Option<&str>) -> Result<PathBuf, String> {
-    let (deb, sums) = update::pick_deb(latest, package, release, kwin)
-        .ok_or_else(|| format!("Pivot {} has no {package} for Ubuntu {release}", latest.version))?;
+fn fetch(
+    latest: &update::Release,
+    package: &str,
+    release: &str,
+    kwin: Option<&str>,
+) -> Result<PathBuf, String> {
+    let (deb, sums) = update::pick_deb(latest, package, release, kwin).ok_or_else(|| {
+        format!(
+            "Pivot {} has no {package} for Ubuntu {release}",
+            latest.version
+        )
+    })?;
     let file = update::download(&deb, &sums, Path::new(CACHE))?;
     let name = deb_field(&file, "Package")?;
     let version = deb_field(&file, "Version")?;
     if name != package || upstream(&version) != latest.version {
         let _ = std::fs::remove_file(&file);
-        return Err(format!("{} is {name} {version}, not {package} {}", deb.name, latest.version));
+        return Err(format!(
+            "{} is {name} {version}, not {package} {}",
+            deb.name, latest.version
+        ));
     }
     Ok(file)
 }
@@ -194,7 +216,10 @@ fn install() -> Result<String, String> {
     let mut note = String::new();
     if installed(KWIN_PACKAGE).is_some() {
         let kwin = installed("kwin-wayland").map(|v| upstream(&v).to_string());
-        match kwin.as_deref().map(|k| fetch(&latest, KWIN_PACKAGE, &release, Some(k))) {
+        match kwin
+            .as_deref()
+            .map(|k| fetch(&latest, KWIN_PACKAGE, &release, Some(k)))
+        {
             Some(Ok(file)) => files.push(file),
             Some(Err(e)) => note = format!(" (the KDE Plasma plugin stays: {e})"),
             None => note = " (the KDE Plasma plugin stays: KWin is not installed)".into(),
@@ -225,7 +250,11 @@ mod tests {
                       fatima:x:1000:1000:Fatima,,,:/home/fatima:/bin/bash\n\
                       bad\"name:x:1001:1001::/home/x:/bin/sh\n";
         assert_eq!(user_name(passwd, 1000).as_deref(), Some("fatima"));
-        assert_eq!(user_name(passwd, 1001), None, "a name that could break the rule");
+        assert_eq!(
+            user_name(passwd, 1001),
+            None,
+            "a name that could break the rule"
+        );
         assert_eq!(user_name(passwd, 4242), None);
     }
 
@@ -244,7 +273,10 @@ mod tests {
         let rule = rule_text("fatima");
         assert!(rule.contains("subject.user == \"fatima\""));
         assert!(rule.contains(INSTALL) && rule.contains(DISABLE));
-        assert!(!rule.contains("update.enable"), "turning it on always asks for the password");
+        assert!(
+            !rule.contains("update.enable"),
+            "turning it on always asks for the password"
+        );
         assert!(rule.contains("subject.local && subject.active"));
     }
 
@@ -253,7 +285,10 @@ mod tests {
         assert_eq!(upstream("0.2.0-1~ubuntu26.10"), "0.2.0");
         assert_eq!(upstream("4:6.7.5-0ubuntu1"), "6.7.5");
         assert_eq!(upstream("0.2.0"), "0.2.0");
-        assert_eq!(os_version("NAME=\"Ubuntu\"\nVERSION_ID=\"26.10\"\n").as_deref(), Some("26.10"));
+        assert_eq!(
+            os_version("NAME=\"Ubuntu\"\nVERSION_ID=\"26.10\"\n").as_deref(),
+            Some("26.10")
+        );
         assert_eq!(os_version("NAME=x\n"), None);
     }
 }

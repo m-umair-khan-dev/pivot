@@ -115,14 +115,20 @@ fn helper(argument: &str) -> Result<(), (bool, String)> {
             c
         }
     };
-    let out = command.arg(argument).output().map_err(|e| (false, e.to_string()))?;
+    let out = command
+        .arg(argument)
+        .output()
+        .map_err(|e| (false, e.to_string()))?;
     if out.status.success() {
         return Ok(());
     }
     // pkexec: 126 when the password was refused or the dialog dismissed,
     // 127 when not authorised.
     let refused = matches!(out.status.code(), Some(126 | 127));
-    Err((refused, String::from_utf8_lossy(&out.stderr).trim().to_string()))
+    Err((
+        refused,
+        String::from_utf8_lossy(&out.stderr).trim().to_string(),
+    ))
 }
 
 /// True while a check or an install runs: Pivot waits for it.
@@ -152,7 +158,8 @@ pub fn check(manual: bool) {
         s.stage = Stage::Checking;
         s.problem.clear();
     }
-    let done: fn((bool, Result<update::Release, update::Problem>)) = |(manual, result)| checked(manual, result);
+    let done: fn((bool, Result<update::Release, update::Problem>)) =
+        |(manual, result)| checked(manual, result);
     spawn(move || (manual, update::check()), done);
 }
 
@@ -174,7 +181,11 @@ fn checked(manual: bool, result: Result<update::Release, update::Problem>) {
         let mut s = state();
         s.latest = release.version.clone();
         s.page = release.page.clone();
-        s.stage = if newer && !skipped { Stage::Available } else { Stage::UpToDate };
+        s.stage = if newer && !skipped {
+            Stage::Available
+        } else {
+            Stage::UpToDate
+        };
         if s.stage != Stage::Available {
             return;
         }
@@ -216,8 +227,16 @@ fn installed(result: Result<(), (bool, String)>) {
             Err((refused, error)) => {
                 eprintln!("pivot: update install: {error}");
                 // A refused password leaves the update on offer.
-                s.stage = if *refused { Stage::Available } else { Stage::Failed };
-                s.problem = if *refused { "refused".into() } else { "install".into() };
+                s.stage = if *refused {
+                    Stage::Available
+                } else {
+                    Stage::Failed
+                };
+                s.problem = if *refused {
+                    "refused".into()
+                } else {
+                    "install".into()
+                };
             }
         }
         (s.latest.clone(), !host::window_visible())
@@ -278,7 +297,11 @@ fn enabled(result: Result<(), (bool, String)>) {
         s.asking = false;
         if let Err((refused, e)) = &result {
             eprintln!("pivot: update enable: {e}");
-            s.problem = if *refused { "refused".into() } else { "enable".into() };
+            s.problem = if *refused {
+                "refused".into()
+            } else {
+                "enable".into()
+            };
             return;
         }
         s.problem.clear();

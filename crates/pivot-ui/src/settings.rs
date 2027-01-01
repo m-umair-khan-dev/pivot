@@ -142,7 +142,10 @@ impl Updates {
 }
 
 pub fn updates_in(path: &Path) -> Updates {
-    text_in(path, "updates").as_deref().and_then(Updates::from_word).unwrap_or(Updates::Ask)
+    text_in(path, "updates")
+        .as_deref()
+        .and_then(Updates::from_word)
+        .unwrap_or(Updates::Ask)
 }
 
 pub fn updates() -> Updates {
@@ -155,7 +158,9 @@ pub fn set_updates(updates: Updates) -> std::io::Result<()> {
 
 /// When updates were last checked, seconds since 1970 (0: never).
 pub fn last_check_in(path: &Path) -> i64 {
-    read(path).and_then(|v| v.get("update-last-check")?.as_i64()).unwrap_or(0)
+    read(path)
+        .and_then(|v| v.get("update-last-check")?.as_i64())
+        .unwrap_or(0)
 }
 
 pub fn last_check() -> i64 {
@@ -268,12 +273,25 @@ mod tests {
         assert_eq!(last_check_in(&settings), 0);
         set_opens_in(&settings, Opens::Window).unwrap();
         set_in(&settings, "updates", Value::from("auto")).unwrap();
-        set_in(&settings, "update-last-check", Value::from(1_800_000_000i64)).unwrap();
+        set_in(
+            &settings,
+            "update-last-check",
+            Value::from(1_800_000_000i64),
+        )
+        .unwrap();
         assert_eq!(updates_in(&settings), Updates::Auto);
         assert_eq!(last_check_in(&settings), 1_800_000_000);
-        assert_eq!(opens_in(&settings), Opens::Window, "the other settings are kept");
+        assert_eq!(
+            opens_in(&settings),
+            Opens::Window,
+            "the other settings are kept"
+        );
         set_in(&settings, "updates", Value::from("sometimes")).unwrap();
-        assert_eq!(updates_in(&settings), Updates::Ask, "an unknown word: the default");
+        assert_eq!(
+            updates_in(&settings),
+            Updates::Ask,
+            "an unknown word: the default"
+        );
     }
 
     #[test]
