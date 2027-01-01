@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       ca-certificates curl git xz-utils build-essential pkg-config mold dpkg-dev \
       dbus dbus-daemon libglib2.0-bin libglib2.0-dev shared-mime-info bubblewrap \
       python3 python3-gi gir1.2-glib-2.0 python3-pytest python3-pyflakes \
-      shellcheck desktop-file-utils nodejs
+      shellcheck desktop-file-utils nodejs xvfb
 
 # Qt 6: what cxx-qt builds against and what Pivot's QML imports.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools qmake6 \
       qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-dialogs \
       qml6-module-qtquick-shapes qml6-module-qtqml-workerscript qml6-module-qtquick-templates \
-      qt6-wayland qt6-qpa-plugins libgl-dev
+      qt6-wayland qt6-qpa-plugins libgl-dev qml-qt6
 
 # The engines (P1, P5, P6): FFmpeg, libvips with HEIC/AVIF, camera RAW,
 # Poppler, qpdf, Ghostscript, Tesseract, Pandoc, LibreOffice and the fonts

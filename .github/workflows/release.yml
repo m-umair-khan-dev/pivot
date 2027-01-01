@@ -48,6 +48,8 @@ jobs:
         run: make test
       - name: Package
         run: make deb
+      - name: KDE Plasma drag wheel (KWin plugin, pivot-kwin)
+        run: make kwin-deb
       - uses: actions/upload-artifact@v4
         with:
           name: pivot-deb-${{ matrix.ubuntu }}

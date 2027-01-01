@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Started with the session from /etc/xdg/autostart (PV4-T03): tap Shift while
+# dragging files from any app to open Pivot's wheel under the pointer. It
+# quits at once on Wayland and on GNOME, which has Pivot's Shell extension.
+[Desktop Entry]
+Type=Application
+Name=Pivot Drag Wheel
+Comment=Tap Shift while dragging files to open Pivot's wheel
+Exec=pivot-drag
+TryExec=pivot-drag
+Icon=io.github.m_umair_khan_dev.pivot
+NoDisplay=true
+NotShowIn=GNOME;
+Terminal=false
+X-GNOME-Autostart-enabled=true

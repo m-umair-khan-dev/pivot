@@ -108,10 +108,20 @@ Install the optional engines you want (`ffmpeg`, `libvips`, `poppler`, `qpdf`, `
 
 Ubuntu 24.04 and 26.04, Flatpak and Snap packages are planned. Until then you can [build from source](#for-developers).
 
+### Updates
+
+Pivot checks for a newer version once a day and tells you in its window, or with a notification that has an *Install* button. Under *Updates* in Pivot's window you can choose:
+
+- **Tell me** (the default): you decide when to install. Installing asks for your password.
+- **Install automatically**: asks for your password once, then installs new versions by itself.
+- **Don't check**: Pivot never looks.
+
+The `.deb` installs its own updates, checked against the release's checksums. On Arch, Pivot tells you a new version is out and you update the package as usual. Details are in [docs/updates.md](docs/updates.md).
+
 ## How to use it
 
 - **From your file manager:** right-click files, then *Convert with Pivot* (Files, Dolphin, Nemo, PCManFM and Caja with `caja-actions`). The wheel opens on its own, right where you clicked; pick a format, or click beside it to close it. Prefer a window? Tick *Open files from other apps in this window* in Pivot's window.
-- **While dragging files (GNOME):** with the Pivot Drag Wheel extension, tap Shift during a drag, or hold Shift before you start it, and the wheel opens under the pointer. Drop on a format. See [`shell/`](shell/).
+- **While dragging files:** tap Shift during a drag, or hold Shift before you start it, and the wheel opens under the pointer. Drop on a format. On GNOME this needs the Pivot Drag Wheel extension, on KDE Plasma (Wayland) the `pivot-kwin` package, and on X11 desktops (MATE, Xfce, LXQt, Cinnamon) it works out of the box. See [`shell/`](shell/).
 - **From the Pivot window:** drop files on it, or choose them.
 - **From the terminal:** `pivot ops photo.heic` lists what a file can become, `pivot run convert:image/jpeg photo.heic` makes `photo.jpg` beside it, and `pivot run tool:compress *.png` makes smaller copies. `--json` makes the output easy to script.
 - **From another app:** Pivot offers a D-Bus service (`Pivot1`), so any program can ask it to convert files. See [`interfaces/`](interfaces/).
@@ -122,7 +132,7 @@ Ubuntu 24.04 and 26.04, Flatpak and Snap packages are planned. Until then you ca
 
 ## Privacy and safety
 
-- Pivot makes no network connections.
+- Pivot converts without any network connection. Its only request is the daily update check to GitHub (*Updates › Don't check* turns it off), and it sends nothing but the request itself.
 - Each engine runs inside [bubblewrap](https://github.com/containers/bubblewrap): it sees only the file it converts, through read-only access, and the folder it writes to. It has no network and no view of your home folder.
 - Results are written beside the original under a new name. Pivot never overwrites a file, and moving an original to the Trash only happens if you ask for it.
 - A sandboxed app (Flatpak or Snap) has to be allowed once before it can use Pivot without showing its window.

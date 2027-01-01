@@ -91,6 +91,25 @@ const APPLICATION_XML: &str = r#"<node>
   </interface>
 </node>"#;
 
+/// Pivot's updates (PV5-T01), for the tests and for a host that shows
+/// them (Steward's Extensions): not part of Pivot1, standalone app only.
+/// `State` is update.rs's JSON; the rest are the window's buttons.
+const UPDATES1: &str = "io.github.m_umair_khan_dev.pivot.Updates1";
+const UPDATES1_XML: &str = r#"<node>
+  <interface name="io.github.m_umair_khan_dev.pivot.Updates1">
+    <method name="State">
+      <arg type="s" name="json" direction="out"/>
+    </method>
+    <method name="Check"/>
+    <method name="Install"/>
+    <method name="Skip"/>
+    <method name="SetMode">
+      <arg type="s" name="mode" direction="in"/>
+      <arg type="b" name="accepted" direction="out"/>
+    </method>
+  </interface>
+</node>"#;
+
 /// The GNOME Shell extension's private door (P4): not part of Pivot1, and
 /// served by the standalone app only.
 const SHELL1: &str = "io.github.m_umair_khan_dev.pivot.Shell1";
@@ -272,9 +291,45 @@ fn register(connection: &gio::DBusConnection) {
     if config().application {
         register_application(connection);
         register_shell(connection);
+        register_updates(connection);
     }
     host::queue().subscribe(job_event);
     watch_appearance(connection);
+}
+
+fn register_updates(connection: &gio::DBusConnection) {
+    let node = gio::DBusNodeInfo::for_xml(UPDATES1_XML).expect("valid XML");
+    let interface = node.lookup_interface(UPDATES1).expect("interface");
+    let result = connection
+        .register_object(PATH, &interface)
+        .method_call(|_, _, _, _, method, params, invocation| match method {
+            "State" => {
+                invocation.return_value(Some(
+                    &(crate::update::state_json().to_string(),).to_variant(),
+                ));
+            }
+            "Check" => {
+                crate::update::check(true);
+                invocation.return_value(None);
+            }
+            "Install" => {
+                crate::update::install();
+                invocation.return_value(None);
+            }
+            "Skip" => {
+                crate::update::skip();
+                invocation.return_value(None);
+            }
+            "SetMode" => {
+                let mode: String = params.child_get(0);
+                invocation.return_value(Some(&(crate::update::set_mode(&mode),).to_variant()));
+            }
+            _ => invocation.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method),
+        })
+        .build();
+    if let Err(e) = result {
+        eprintln!("pivot: cannot serve {UPDATES1}: {e}");
+    }
 }
 
 fn register_shell(connection: &gio::DBusConnection) {

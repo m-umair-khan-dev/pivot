@@ -28,6 +28,14 @@ root="$stage/root"
 install -D -m 0755 dist/pivot "$root/usr/bin/pivot"
 install -D -m 0755 dist/pivot-app "$root/usr/bin/pivot-app"
 install -D -m 0755 dist/pivot-pdf-markdown "$root/usr/libexec/pivot/pivot-pdf-markdown"
+# Pivot's updates (PV5-T01): the root helper pkexec runs, and its polkit
+# actions. dist/ builds Pivot with PIVOT_EDITION=ubuntu-<release>, so it
+# offers this release's .deb only.
+install -D -m 0755 dist/pivot-update-helper "$root/usr/libexec/pivot-update-helper"
+install -D -m 0644 data/io.github.m_umair_khan_dev.pivot.update.policy "$root/usr/share/polkit-1/actions/io.github.m_umair_khan_dev.pivot.update.policy"
+# The drag wheel on X11 desktops, started with the session (PV4-T03).
+install -D -m 0755 dist/pivot-drag "$root/usr/bin/pivot-drag"
+install -D -m 0644 data/io.github.m_umair_khan_dev.pivot.drag.desktop "$root/etc/xdg/autostart/io.github.m_umair_khan_dev.pivot.drag.desktop"
 install -D -m 0644 "data/$app_id.desktop" "$root/usr/share/applications/$app_id.desktop"
 # The screens as plain QML (PX-T04a), for a host that loads them without
 # linking Pivot: Steward's Extensions.
@@ -54,18 +62,34 @@ install -D -m 0644 README.md "$root/usr/share/doc/pivot/README.md"
 # Shared libraries the binaries link (Qt, GLib, …), as dpkg-shlibdeps finds them.
 mkdir -p "$stage/debian"
 touch "$stage/debian/control"
-shlibs="$(cd "$stage" && dpkg-shlibdeps -O root/usr/bin/pivot root/usr/bin/pivot-app 2>/dev/null \
+shlibs="$(cd "$stage" && dpkg-shlibdeps -O root/usr/bin/pivot root/usr/bin/pivot-app root/usr/libexec/pivot-update-helper 2>/dev/null \
   | sed -n 's/^shlibs:Depends=//p')"
 size="$(du -sk "$root" | cut -f1)"
 
 install -d "$root/DEBIAN"
+# Under /etc, so kept as changed by the administrator across upgrades.
+echo /etc/xdg/autostart/io.github.m_umair_khan_dev.pivot.drag.desktop > "$root/DEBIAN/conffiles"
+# Removing Pivot also removes the rule its update helper wrote when someone
+# chose "Install automatically", and the helper's downloads.
+cat > "$root/DEBIAN/postrm" <<'EOS'
+#!/bin/sh
+set -e
+case "$1" in
+  remove|purge)
+    rm -f /etc/polkit-1/rules.d/49-io.github.m_umair_khan_dev.pivot.update.rules
+    rm -rf /var/cache/pivot/updates
+    ;;
+esac
+exit 0
+EOS
+chmod 0755 "$root/DEBIAN/postrm"
 cat > "$root/DEBIAN/control" <<EOF
 Package: pivot
 Version: ${version}-1~ubuntu${VERSION_ID}
 Architecture: ${arch}
 Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
 Installed-Size: ${size}
-Depends: ${shlibs}, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
+Depends: ${shlibs}, pkexec | policykit-1, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
 Recommends: python3-nautilus, ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
 Suggests: steward, caja-actions
 Section: utils

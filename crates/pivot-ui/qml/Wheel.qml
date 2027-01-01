@@ -79,8 +79,21 @@ Item {
     readonly property real gutter: 8
     readonly property real rim: 12
     readonly property real span: 2 * Math.PI / Math.max(1, petals.length)
-    readonly property real depth: Math.max(66 * theme.textScale,
-        labelMetrics.height + (iconsShown ? iconSize + 6 : 0) + 32)
+    // A wedge must be deep enough for its own label: at the top and bottom
+    // the label lies across the wedge, at the sides (3 and 9 o'clock) along
+    // it, so a long word there ("JPEG XL", "WATERMARK") needs more depth.
+    readonly property real contentHeight: labelMetrics.height + (iconsShown ? iconSize + 6 : 0)
+    readonly property real sideNeed: {
+        let need = 0
+        for (let i = 0; i < petals.length; i++) {
+            const t = String(petals[i].label).toUpperCase()
+            const w = Math.max(labelMetrics.advanceWidth(t) + t.length * labelSpacing, iconsShown ? iconSize : 0)
+            const a = petals[i].angle * Math.PI / 180
+            need = Math.max(need, Math.abs(Math.cos(a)) * (w + 24) + Math.abs(Math.sin(a)) * (contentHeight + 32))
+        }
+        return need
+    }
+    readonly property real depth: Math.max(66 * theme.textScale, contentHeight + 32, sideNeed)
     readonly property real hubRadius: {
         const base = 60 * theme.textScale
         if (petals.length < 2)
@@ -143,6 +156,14 @@ Item {
     // The wheel's centre, kept so the whole ring stays inside the parent.
     property real cx: 0
     property real cy: 0
+    // On a small screen with large text (720p at text scale 2) the ring can
+    // be larger than the window: then it is drawn smaller, as a whole, so
+    // nothing is cut off. Shapes and text stay sharp at any scale.
+    readonly property real edgeMargin: 8
+    readonly property real fit: width > 0 && height > 0
+        ? Math.max(0.3, Math.min(1, (Math.min(width, height) - 2 * edgeMargin) / (2 * outerRadius)))
+        : 1
+    readonly property real shownRadius: outerRadius * fit
 
     anchors.fill: parent
     visible: false
@@ -160,8 +181,8 @@ Item {
         current = 0
         showingMore = false
         engaged = false
-        cx = Math.max(outerRadius, Math.min(width - outerRadius, x))
-        cy = Math.max(outerRadius, Math.min(height - outerRadius, y))
+        cx = Math.max(shownRadius, Math.min(width - shownRadius, x))
+        cy = Math.max(shownRadius, Math.min(height - shownRadius, y))
         visible = true
         opener.restart()
         forceActiveFocus()
@@ -263,10 +284,17 @@ Item {
 
     Item {
         id: ring
+        objectName: "ring"
         x: wheel.cx - width / 2
         y: wheel.cy - height / 2
         width: wheel.outerRadius * 2
         height: width
+        transform: Scale {
+            origin.x: ring.width / 2
+            origin.y: ring.height / 2
+            xScale: wheel.fit
+            yScale: wheel.fit
+        }
 
 
         // The wedges: drawn first, so the labels and the hub sit above them.
@@ -417,6 +445,7 @@ Item {
                     }
                     Text {
                         id: label
+                        objectName: "petalLabel"
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: petal.modelData.label
                         color: petal.lit ? wheel.theme.accentInk : wheel.theme.ink

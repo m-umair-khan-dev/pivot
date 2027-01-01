@@ -3,7 +3,8 @@
 
 # Every push to main and every pull request: lint, the unit and engine
 # tests (the sandbox on and off), the Pivot1 D-Bus contract against a real
-# pivot-app, and the .deb, all in Pivot's Docker image, as `make` runs them
+# pivot-app, the wheel at every screen size, and the .debs (Pivot and its
+# KWin plugin), all in Pivot's Docker image, as `make` runs them
 # on a developer's machine.
 name: CI
 
@@ -46,8 +47,12 @@ jobs:
         run: make test
       - name: D-Bus contract
         run: make dbus-test
+      - name: The wheel on every screen size
+        run: make render-test
       - name: Package
         run: make deb
+      - name: KDE Plasma drag wheel (KWin plugin, pivot-kwin)
+        run: make kwin-deb
       - uses: actions/upload-artifact@v4
         with:
           name: pivot-deb-${{ matrix.ubuntu }}

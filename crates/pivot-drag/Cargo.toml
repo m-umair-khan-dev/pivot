@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "pivot-drag"
+description = "Pivot's drag wheel on X11 desktops: tap Shift while dragging files from any app to open Pivot's wheel under the pointer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "pivot-drag"
+path = "src/main.rs"
+
+[dependencies]
+x11rb = { version = "0.13", features = ["xfixes"] }
+gio.workspace = true
+glib.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The X11 test drives a virtual screen (Xvfb) through XTEST.
+x11rb = { version = "0.13", features = ["xfixes", "xtest"] }
+
+[lints]
+workspace = true
