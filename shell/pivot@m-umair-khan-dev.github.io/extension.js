@@ -5,9 +5,10 @@
 //
 // The Shell sees every drag start and end (Main.xdndHandler, for Wayland
 // and X11 apps alike) but not what is dragged. So the extension only does
-// the gesture: while a drag runs it watches Shift, and on a tap (pressed and
-// released within TAP_MS) it asks Pivot over D-Bus for its drop wheel and
-// moves that window under the pointer. The drop then lands in Pivot, which
+// the gesture: while a drag runs it watches Shift. Shift already held as the
+// drag starts, or a tap during it (pressed and released within TAP_MS),
+// asks Pivot over D-Bus for its drop wheel and moves that window under the
+// pointer. The drop then lands in Pivot, which
 // receives the files and converts them.
 //
 // Idle cost: two signal connections. The Shift watch runs only during a
@@ -51,13 +52,19 @@ export default class PivotDragWheel extends Extension {
 
     _dragBegan() {
         this._stopWatching();
-        let shiftWas = false;
+        // Shift held, then the drag: the wheel at once (PV4-T02).
+        const [x0, y0, mods0] = global.get_pointer();
+        let shiftWas = (mods0 & Clutter.ModifierType.SHIFT_MASK) !== 0;
+        if (shiftWas)
+            this._show(x0, y0);
         let pressedAt = 0;
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
             const [x, y, mods] = global.get_pointer();
             const down = (mods & Clutter.ModifierType.SHIFT_MASK) !== 0;
             const now = GLib.get_monotonic_time() / 1000;
-            if (down && !shiftWas)
+            if (this._point) {
+                // Open already: nothing more to watch until the drag ends.
+            } else if (down && !shiftWas)
                 pressedAt = now;
             else if (!down && shiftWas && now - pressedAt < TAP_MS)
                 this._show(x, y);
