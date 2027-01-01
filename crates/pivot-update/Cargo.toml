@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "pivot-update"
+description = "Pivot's updates: is there a newer Pivot for this installation, and its root helper that installs it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "pivot-update-helper"
+path = "src/bin/pivot-update-helper.rs"
+
+[dependencies]
+serde_json.workspace = true
+glib.workspace = true
+gio.workspace = true
+ureq.workspace = true
+rustls.workspace = true
+
+[lints]
+workspace = true

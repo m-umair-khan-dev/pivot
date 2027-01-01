@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com> -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Pivot's updates for the .deb (PV5-T01, docs/updates.md).
+     pkexec picks the action from the helper's path and its one argument.
+     Choosing "Install automatically" always asks for the administrator
+     password; after that, a rule written by the helper lets that person
+     install Pivot's own updates (and take the choice back) without it. -->
+<policyconfig>
+  <vendor>Pivot</vendor>
+  <vendor_url>https://github.com/m-umair-khan-dev/pivot</vendor_url>
+  <icon_name>io.github.m_umair_khan_dev.pivot</icon_name>
+
+  <action id="io.github.m_umair_khan_dev.pivot.update.enable">
+    <description>Install Pivot updates automatically</description>
+    <message>Pivot wants to install its own updates without asking each time</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/pivot-update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">enable</annotate>
+  </action>
+
+  <action id="io.github.m_umair_khan_dev.pivot.update.install">
+    <description>Install a Pivot update</description>
+    <message>Pivot wants to install its update</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/pivot-update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install</annotate>
+  </action>
+
+  <action id="io.github.m_umair_khan_dev.pivot.update.disable">
+    <description>Stop installing Pivot updates automatically</description>
+    <message>Pivot wants to stop installing its updates automatically</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/pivot-update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">disable</annotate>
+  </action>
+</policyconfig>

@@ -22,6 +22,7 @@ const FILE_MANAGER: &str = "org.freedesktop.FileManager1";
 const FILE_MANAGER_PATH: &str = "/org/freedesktop/FileManager1";
 const DESKTOP_ID: &str = "io.github.m_umair_khan_dev.pivot";
 const SHOW: &str = "show";
+const RUN: &str = "run";
 /// How long Pivot waits after a notification before it may end.
 const KEEP: Duration = Duration::from_secs(60);
 
@@ -29,12 +30,15 @@ struct State {
     alive_until: Option<Instant>,
     /// Notification id → the file "Show in Folder" shows.
     shown: BTreeMap<u32, String>,
+    /// Notification id → what its button does (Install, for an update).
+    actions: BTreeMap<u32, fn()>,
     listening: Option<gio::SignalSubscription>,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     alive_until: None,
     shown: BTreeMap::new(),
+    actions: BTreeMap::new(),
     listening: None,
 });
 
@@ -86,6 +90,39 @@ pub fn send(summary: &str, body: &str, reveal: Option<&str>, show_label: &str) {
     );
 }
 
+/// Shows `summary` with one button, `label`, that runs `run` on the main
+/// loop (Install, for an update).
+pub fn send_action(summary: &str, body: &str, label: &str, run: fn()) {
+    let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, None::<&gio::Cancellable>) else {
+        return;
+    };
+    listen(&bus);
+    let actions: Vec<String> = vec![RUN.into(), label.into()];
+    let mut hints: HashMap<String, Variant> = HashMap::new();
+    hints.insert("desktop-entry".into(), DESKTOP_ID.to_variant());
+    let params = (
+        "Pivot", 0u32, DESKTOP_ID, summary, body, actions, hints, -1i32,
+    )
+        .to_variant();
+    state().alive_until = Some(Instant::now() + KEEP);
+    bus.call(
+        Some(NOTIFICATIONS),
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS,
+        "Notify",
+        Some(&params),
+        Some(VariantTy::new("(u)").expect("valid type")),
+        gio::DBusCallFlags::NONE,
+        5000,
+        None::<&gio::Cancellable>,
+        move |reply| {
+            if let Ok(reply) = reply {
+                state().actions.insert(reply.child_get::<u32>(0), run);
+            }
+        },
+    );
+}
+
 /// Listens once for the notification server's button presses.
 fn listen(bus: &gio::DBusConnection) {
     let mut s = state();
@@ -108,10 +145,15 @@ fn listen(bus: &gio::DBusConnection) {
                 if let (SHOW, Some(uri)) = (action.as_str(), uri) {
                     show_in_folder(signal.connection, &uri);
                 }
+                let run = state().actions.remove(&id);
+                if let (RUN, Some(run)) = (action.as_str(), run) {
+                    run();
+                }
             }
             "NotificationClosed" => {
                 if let Some((id, _)) = signal.parameters.get::<(u32, u32)>() {
                     state().shown.remove(&id);
+                    state().actions.remove(&id);
                 }
             }
             _ => {}

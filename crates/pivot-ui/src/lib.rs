@@ -21,4 +21,5 @@ pub mod notify;
 pub mod reads;
 pub mod service;
 pub mod settings;
+pub mod update;
 pub mod wheel;

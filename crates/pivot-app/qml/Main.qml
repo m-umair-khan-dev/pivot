@@ -41,6 +41,16 @@ Window {
     property int allowToken: -1
     property string allowApp: ""
     property string wheelMode: "convert"   // or "tools"
+    // Pivot's updates (PV5-T01): read while the window shows.
+    property var updates: JSON.parse(host.updateState())
+    function refreshUpdates() { updates = JSON.parse(host.updateState()) }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: win.visible
+        triggeredOnStart: true
+        onTriggered: win.refreshUpdates()
+    }
     property var toolsModel: null
 
     // Pivot's colours: its host's look while it follows one (Steward, with
@@ -337,6 +347,135 @@ Window {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: opensToggle.flip()
+                }
+            }
+            // PV5-T01: a newer Pivot, and what to do about updates.
+            Rectangle {
+                id: updateBanner
+                objectName: "updateBanner"
+                readonly property var st: win.updates
+                readonly property bool failedInstall: st.stage === "failed" && st.problem === "install"
+                visible: st.stage === "available" || st.stage === "installing" || st.stage === "installed" || failedInstall
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, Math.max(bannerText.implicitWidth, bannerButtons.implicitWidth) + 24)
+                height: bannerColumn.implicitHeight + 16
+                radius: win.theme.radiusSmall
+                color: win.theme.surface
+                border.color: win.theme.outline
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: bannerText.text
+                Column {
+                    id: bannerColumn
+                    anchors.centerIn: parent
+                    width: parent.width - 24
+                    spacing: 8
+                    Text {
+                        id: bannerText
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        color: win.theme.ink
+                        font.pixelSize: win.theme.smallPx
+                        font.family: win.theme.family
+                        text: {
+                            const st = updateBanner.st
+                            if (st.stage === "installing") return qsTr("Installing Pivot %1…").arg(st.latest)
+                            if (st.stage === "installed") return qsTr("Pivot %1 is installed. It starts the next time Pivot opens.").arg(st.latest)
+                            if (updateBanner.failedInstall) return qsTr("Pivot could not install its update.")
+                            if (!st.canInstall) return qsTr("Pivot %1 is available. Update it with your package manager.").arg(st.latest)
+                            if (st.problem === "refused") return qsTr("Pivot %1 is available. It was not installed: the password was not given.").arg(st.latest)
+                            return qsTr("Pivot %1 is available.").arg(st.latest)
+                        }
+                    }
+                    Row {
+                        id: bannerButtons
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 8
+                        PivotButton {
+                            objectName: "installUpdate"
+                            theme: win.theme
+                            primary: true
+                            visible: updateBanner.st.canInstall && (updateBanner.st.stage === "available" || updateBanner.failedInstall)
+                            text: updateBanner.failedInstall ? qsTr("Try Again") : qsTr("Install")
+                            accessibleName: qsTr("Install Pivot %1").arg(updateBanner.st.latest)
+                            onClicked: { host.installUpdate(); win.refreshUpdates() }
+                        }
+                        PivotButton {
+                            objectName: "skipUpdate"
+                            theme: win.theme
+                            visible: updateBanner.st.stage === "available"
+                            text: qsTr("Skip This Version")
+                            onClicked: { host.skipUpdate(); win.refreshUpdates() }
+                        }
+                        PivotButton {
+                            objectName: "updatePage"
+                            theme: win.theme
+                            visible: updateBanner.st.stage === "available" && !updateBanner.st.canInstall
+                            text: qsTr("Open Release Page")
+                            onClicked: Qt.openUrlExternally(updateBanner.st.page)
+                        }
+                    }
+                }
+            }
+            // What Pivot does about updates: tell the person (the default),
+            // install by itself (the .deb only; asks for the password once),
+            // or never check.
+            Row {
+                id: updatesRow
+                objectName: "updatesChoice"
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 6
+                layoutDirection: Qt.application.layoutDirection
+                Accessible.role: Accessible.Grouping
+                Accessible.name: qsTr("Updates")
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.updates.asking ? qsTr("Updates (waiting for the password):") : qsTr("Updates:")
+                    color: win.theme.muted
+                    font.pixelSize: win.theme.smallPx
+                    font.family: win.theme.family
+                }
+                Repeater {
+                    model: [
+                        { mode: "ask", label: qsTr("Tell me") },
+                        { mode: "auto", label: qsTr("Install automatically") },
+                        { mode: "off", label: qsTr("Don't check") }
+                    ].filter(c => c.mode !== "auto" || win.updates.canInstall)
+                    delegate: Rectangle {
+                        id: chip
+                        required property var modelData
+                        readonly property bool checked: win.updates.mode === modelData.mode
+                        function choose() { host.setUpdates(modelData.mode); win.refreshUpdates() }
+                        width: chipText.implicitWidth + 20
+                        height: Math.max(32, chipText.implicitHeight + 12)
+                        radius: height / 2
+                        color: checked ? win.theme.accent : (chipArea.containsMouse ? win.theme.surface : "transparent")
+                        border.color: activeFocus ? win.theme.focus : (checked ? win.theme.accent : win.theme.outline)
+                        border.width: activeFocus ? 2 : 1
+                        activeFocusOnTab: true
+                        enabled: !win.updates.asking
+                        opacity: enabled ? 1 : 0.6
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: modelData.label
+                        Accessible.checkable: true
+                        Accessible.checked: checked
+                        Accessible.onPressAction: choose()
+                        Keys.onSpacePressed: choose()
+                        Text {
+                            id: chipText
+                            anchors.centerIn: parent
+                            text: chip.modelData.label
+                            color: chip.checked ? win.theme.accentInk : win.theme.ink
+                            font.pixelSize: win.theme.smallPx
+                            font.family: win.theme.family
+                        }
+                        MouseArea {
+                            id: chipArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: chip.choose()
+                        }
+                    }
                 }
             }
         }

@@ -271,6 +271,25 @@ pub mod qobject {
         #[cxx_name = "setOpensInWindow"]
         fn set_opens_in_window(self: &PivotHost, window: bool);
 
+        /// Pivot's updates (PV5-T01, update.rs): the state as JSON, and the
+        /// person's commands.
+        #[qinvokable]
+        #[cxx_name = "updateState"]
+        fn update_state(self: &PivotHost) -> QString;
+        #[qinvokable]
+        #[cxx_name = "checkForUpdates"]
+        fn check_for_updates(self: &PivotHost);
+        #[qinvokable]
+        #[cxx_name = "installUpdate"]
+        fn install_update(self: &PivotHost);
+        #[qinvokable]
+        #[cxx_name = "skipUpdate"]
+        fn skip_update(self: &PivotHost);
+        /// "ask", "auto" or "off"; "auto" asks for the password once.
+        #[qinvokable]
+        #[cxx_name = "setUpdates"]
+        fn set_updates(self: &PivotHost, mode: &QString) -> bool;
+
         /// A desktop notification; `reveal` (a `file://` URI, or empty)
         /// gives it a button that shows that file in its folder.
         #[qinvokable]
@@ -606,6 +625,26 @@ impl qobject::PivotHost {
         if let Err(e) = settings::set_opens(opens) {
             eprintln!("pivot-app: could not save the setting: {e}");
         }
+    }
+
+    fn update_state(&self) -> QString {
+        q(&crate::update::state_json().to_string())
+    }
+
+    fn check_for_updates(&self) {
+        crate::update::check(true);
+    }
+
+    fn install_update(&self) {
+        crate::update::install();
+    }
+
+    fn skip_update(&self) {
+        crate::update::skip();
+    }
+
+    fn set_updates(&self, mode: &QString) -> bool {
+        crate::update::set_mode(&mode.to_string())
     }
 
     fn notify(&self, summary: &QString, body: &QString, reveal: &QString, show_label: &QString) {

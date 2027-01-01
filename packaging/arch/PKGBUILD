@@ -62,7 +62,9 @@ build() {
   # mold, as Pivot's Docker image links: Rust's own rust-lld drops some of
   # cxx-qt's bridge symbols.
   export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold"
-  cargo build --release --locked -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown
+  # Tells Pivot it is the Arch package: it says when a newer Pivot is out,
+  # and pacman installs it (PV5-T01).
+  PIVOT_EDITION=arch cargo build --release --locked -p pivot-cli -p pivot-app -p pivot-drag -p pivot-pdf-markdown
   if [[ " ${pkgname[*]} " == *" pivot-kwin "* ]]; then
     cmake -S kwin -B "${srcdir}/kwin" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON -DBUILD_TESTING=ON
     cmake --build "${srcdir}/kwin"
