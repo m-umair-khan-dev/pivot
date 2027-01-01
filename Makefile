@@ -16,7 +16,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image quality pdf-markdown-review test dbus-test render-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
+.PHONY: help image quality pdf-markdown-review test dbus-test render-test kwin-image kwin-deb lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -51,6 +51,13 @@ dist: image volumes ## Build optimised pivot, pivot-app, the drag helper and the
 
 deb: dist ## Pivot's own .deb, into dist/ (it brings its engines as Recommends)
 	$(RUN) packaging/build-deb dist
+
+KWIN_IMAGE := pivot-kwin:$(UBUNTU_VERSION)
+kwin-image:
+	docker build -t $(KWIN_IMAGE) -f docker/kwin.Dockerfile --build-arg UBUNTU_IMAGE=ubuntu:$(UBUNTU_VERSION) .
+
+kwin-deb: kwin-image ## The KDE Plasma (Wayland) drag wheel, a KWin plugin built for this release's KWin, as pivot-kwin into dist/
+	docker run --rm -u $(shell id -u):$(shell id -g) -e HOME=/tmp -v $(CURDIR):/workspace -w /workspace $(KWIN_IMAGE) packaging/build-kwin-deb dist
 
 EXT_UUID := pivot@m-umair-khan-dev.github.io
 EXT_DIR := shell/$(EXT_UUID)
@@ -119,7 +126,7 @@ pdf-markdown-review: build ## PDF to Markdown: Pivot's converter against pdf_oxi
 lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
 	$(RUN) cargo clippy --workspace --all-targets -- -D warnings
-	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck packaging/build-deb'
+	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck packaging/build-deb packaging/build-kwin-deb && python3 -m json.tool kwin/metadata.json >/dev/null'
 	$(RUN) python3 -m pyflakes tests/dbus tests/render data/integrations/nautilus/pivot.py
 	$(RUN) sh -c 'node --check $(EXT_DIR)/extension.js && python3 -m json.tool $(EXT_DIR)/metadata.json >/dev/null' 
 

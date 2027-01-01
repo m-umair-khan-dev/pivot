@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Name": "Pivot drag wheel",
+        "Description": "Shift during a drag opens Pivot's wheel under the pointer",
+        "EnabledByDefault": true,
+        "License": "GPL-3.0-or-later",
+        "Website": "https://github.com/m-umair-khan-dev/pivot"
+    }
+}

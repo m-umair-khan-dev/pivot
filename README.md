@@ -111,7 +111,7 @@ Ubuntu 24.04 and 26.04, Flatpak and Snap packages are planned. Until then you ca
 ## How to use it
 
 - **From your file manager:** right-click files, then *Convert with Pivot* (Files, Dolphin, Nemo, PCManFM and Caja with `caja-actions`). The wheel opens on its own, right where you clicked; pick a format, or click beside it to close it. Prefer a window? Tick *Open files from other apps in this window* in Pivot's window.
-- **While dragging files (GNOME):** with the Pivot Drag Wheel extension, tap Shift during a drag, or hold Shift before you start it, and the wheel opens under the pointer. Drop on a format. See [`shell/`](shell/).
+- **While dragging files:** tap Shift during a drag, or hold Shift before you start it, and the wheel opens under the pointer. Drop on a format. On GNOME this needs the Pivot Drag Wheel extension, on KDE Plasma (Wayland) the `pivot-kwin` package, and on X11 desktops (MATE, Xfce, LXQt, Cinnamon) it works out of the box. See [`shell/`](shell/).
 - **From the Pivot window:** drop files on it, or choose them.
 - **From the terminal:** `pivot ops photo.heic` lists what a file can become, `pivot run convert:image/jpeg photo.heic` makes `photo.jpg` beside it, and `pivot run tool:compress *.png` makes smaller copies. `--json` makes the output easy to script.
 - **From another app:** Pivot offers a D-Bus service (`Pivot1`), so any program can ask it to convert files. See [`interfaces/`](interfaces/).

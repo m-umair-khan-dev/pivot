@@ -1,0 +1,64 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# PV4-T05: builds, tests and packages Pivot's KWin plugin (kwin/) as
+# pivot-kwin, for the Ubuntu release and KWin of the build image
+# (docker/kwin.Dockerfile):   packaging/build-kwin-deb OUT_DIR
+#
+# KWin loads a plugin only if it was built for the same KWin version. The
+# package does not pin that version, so it never holds back a KWin update:
+# after one, KWin skips the old plugin (Shift-drag stops; nothing breaks)
+# until a pivot-kwin built for the new KWin is installed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="${1:-dist}"
+# shellcheck source=/dev/null
+. /etc/os-release
+version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+arch="$(dpkg --print-architecture)"
+kwin="$(dpkg-query -W -f '${Version}' kwin-dev)"
+kwin_upstream="$(echo "$kwin" | sed 's/^[0-9]*://; s/-.*//')"
+
+build="$(mktemp -d)"
+stage="$(mktemp -d)"
+trap 'rm -rf "$build" "$stage"' EXIT
+cmake -S kwin -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON -DBUILD_TESTING=ON
+cmake --build "$build"
+ctest --test-dir "$build" --output-on-failure
+root="$stage/root"
+DESTDIR="$root" cmake --install "$build"
+install -D -m 0644 LICENSE "$root/usr/share/doc/pivot-kwin/copyright"
+
+mkdir -p "$stage/debian"
+touch "$stage/debian/control"
+so="$(cd "$stage" && find root -name 'pivotdrag.so')"
+shlibs="$(cd "$stage" && dpkg-shlibdeps -O "$so" 2>/dev/null | sed -n 's/^shlibs:Depends=//p')"
+size="$(du -sk "$root" | cut -f1)"
+install -d "$root/DEBIAN"
+cat > "$root/DEBIAN/control" <<CONTROL
+Package: pivot-kwin
+Version: ${version}-1~ubuntu${VERSION_ID}+kwin${kwin_upstream}
+Architecture: ${arch}
+Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
+Installed-Size: ${size}
+Depends: ${shlibs}, pivot (>= ${version}), kwin-wayland (>= ${kwin})
+Enhances: pivot
+Section: utils
+Priority: optional
+Homepage: https://github.com/m-umair-khan-dev/pivot
+Description: Shift during a drag opens Pivot's wheel on KDE Plasma (Wayland)
+ A KWin plugin: while you drag files in Plasma on Wayland, tap Shift (or
+ hold it as the drag starts) and Pivot's wheel opens under the pointer, so
+ the drop converts them. Log out and in after installing.
+ .
+ Built for KWin ${kwin_upstream}. KWin skips it after a KWin update until a
+ pivot-kwin built for the new KWin is installed.
+CONTROL
+
+mkdir -p "$out"
+deb="$out/pivot-kwin_${version}-1~ubuntu${VERSION_ID}+kwin${kwin_upstream}_${arch}.deb"
+dpkg-deb --root-owner-group -Zxz --build "$root" "$deb" >/dev/null
+echo "$deb"
+dpkg-deb --contents "$deb" | grep -o 'usr/.*pivotdrag.so'
+dpkg-deb --info "$deb" | sed -n '/Depends/p'

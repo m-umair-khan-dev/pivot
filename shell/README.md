@@ -41,13 +41,27 @@ until the mouse button is let go. On X11 Pivot places its drop wheel under
 the pointer itself. The helper quits at once on Wayland and on GNOME, and
 follows the same `drag_gesture` setting.
 
-On KDE Plasma with Wayland there is no gesture yet. KWin does track drags,
-but only in its C++ code (`SeatInterface::dragStarted` and `dragEnded`). A
-KWin script never hears about a drag: it can read the pointer and call
-D-Bus, but it cannot start the mouse polling that reports Shift. Doing it
-would need a compiled KWin plugin built against KWin's internal API, which
-changes with each Plasma release. Until that is worth it, Plasma users
-right-click → Convert with Pivot…, which opens the same floating wheel.
+On KDE Plasma with Wayland the gesture lives inside KWin, as the plugin in
+[`kwin/`](../kwin). KWin tracks drags only in its own C++ code
+(`SeatInterface::dragStarted` and `dragEnded`), so a KWin script cannot see
+them. The plugin hears a drag start, follows Shift and the pointer, calls the
+same `ShowDropTarget` and moves the wheel's window under the pointer.
+
+A KWin plugin loads only in the KWin version it was built for, so it is
+built on each distribution against that distribution's KWin:
+
+- Ubuntu (26.04 and later): `make kwin-deb` builds `pivot-kwin` in
+  `docker/kwin.Dockerfile`; CI and releases build it for each release.
+- Arch and its family: `makepkg` builds the `pivot-kwin` package too when
+  `kwin` is installed.
+- Anywhere else: `cmake -S kwin -B build -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON`,
+  then `cmake --build build && sudo cmake --install build`,
+  with KWin's development files installed.
+
+Log out and in after installing. After a KWin update, KWin skips the old
+plugin (Shift-drag stops, nothing else changes) until it is rebuilt. Ubuntu
+24.04 has Plasma 5, whose KWin has no installed headers for this; there,
+right-click → Convert with Pivot… opens the same floating wheel.
 
 ## Install (development)
 
