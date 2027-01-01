@@ -4,7 +4,7 @@
 // PV2-T17: the real wheel in a window the size of a screen's work area, for
 // tests/render/test_wheel_fit.py. Arguments after "--": width height
 // text-scale tools|convert x y out.png. It saves a picture and prints the
-// ring's box in the window, as JSON on one line.
+// ring's box in the window and every label's place, as JSON on one line.
 
 import QtQuick
 import QtQuick.Window
@@ -58,8 +58,28 @@ Window {
             const ring = Array.from(wheel.children).find(c => c.objectName === "ring")
             const tl = ring.mapToItem(win.contentItem, 0, 0)
             const br = ring.mapToItem(win.contentItem, ring.width, ring.height)
+            // Every petal label, as distances of its corners from the ring's
+            // centre (in the ring's own units) and as a box in the window.
+            const labels = []
+            const walk = (item) => {
+                for (const c of item.children) {
+                    if (c.objectName === "petalLabel" && c.visible) {
+                        const corners = [[0, 0], [c.width, 0], [0, c.height], [c.width, c.height]]
+                        const inRing = corners.map(p => c.mapToItem(ring, p[0], p[1]))
+                        const inWin = corners.map(p => c.mapToItem(win.contentItem, p[0], p[1]))
+                        const centre = ring.width / 2
+                        labels.push({ text: c.text,
+                            radii: inRing.map(p => Math.hypot(p.x - centre, p.y - centre)),
+                            left: Math.min(...inWin.map(p => p.x)), right: Math.max(...inWin.map(p => p.x)),
+                            top: Math.min(...inWin.map(p => p.y)), bottom: Math.max(...inWin.map(p => p.y)) })
+                    }
+                    walk(c)
+                }
+            }
+            walk(ring)
             console.log("RING " + JSON.stringify({ left: tl.x, top: tl.y, right: br.x, bottom: br.y,
-                fit: wheel.fit, window: [win.width, win.height], dpr: win.devicePixelRatio }))
+                fit: wheel.fit, window: [win.width, win.height], dpr: win.devicePixelRatio,
+                inner: wheel.innerRadius, outer: wheel.petalRadius, labels: labels }))
             win.contentItem.grabToImage(r => { r.saveToFile(win.args[6]); Qt.quit() })
         }
     }

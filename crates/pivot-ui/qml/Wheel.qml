@@ -79,8 +79,21 @@ Item {
     readonly property real gutter: 8
     readonly property real rim: 12
     readonly property real span: 2 * Math.PI / Math.max(1, petals.length)
-    readonly property real depth: Math.max(66 * theme.textScale,
-        labelMetrics.height + (iconsShown ? iconSize + 6 : 0) + 32)
+    // A wedge must be deep enough for its own label: at the top and bottom
+    // the label lies across the wedge, at the sides (3 and 9 o'clock) along
+    // it, so a long word there ("JPEG XL", "WATERMARK") needs more depth.
+    readonly property real contentHeight: labelMetrics.height + (iconsShown ? iconSize + 6 : 0)
+    readonly property real sideNeed: {
+        let need = 0
+        for (let i = 0; i < petals.length; i++) {
+            const t = String(petals[i].label).toUpperCase()
+            const w = Math.max(labelMetrics.advanceWidth(t) + t.length * labelSpacing, iconsShown ? iconSize : 0)
+            const a = petals[i].angle * Math.PI / 180
+            need = Math.max(need, Math.abs(Math.cos(a)) * (w + 24) + Math.abs(Math.sin(a)) * (contentHeight + 32))
+        }
+        return need
+    }
+    readonly property real depth: Math.max(66 * theme.textScale, contentHeight + 32, sideNeed)
     readonly property real hubRadius: {
         const base = 60 * theme.textScale
         if (petals.length < 2)
@@ -432,6 +445,7 @@ Item {
                     }
                     Text {
                         id: label
+                        objectName: "petalLabel"
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: petal.modelData.label
                         color: petal.lit ? wheel.theme.accentInk : wheel.theme.ink
