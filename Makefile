@@ -54,10 +54,11 @@ deb: dist ## Pivot's own .deb, into dist/ (it brings its engines as Recommends)
 
 KWIN_IMAGE := pivot-kwin:$(UBUNTU_VERSION)
 kwin-image:
-	docker build -t $(KWIN_IMAGE) -f docker/kwin.Dockerfile --build-arg UBUNTU_IMAGE=ubuntu:$(UBUNTU_VERSION) .
+	docker build -t $(KWIN_IMAGE) -f docker/kwin.Dockerfile --build-arg UBUNTU_IMAGE=ubuntu:$(UBUNTU_VERSION) \
+	  --build-arg HOST_UID=$(shell id -u) --build-arg HOST_GID=$(shell id -g) .
 
-kwin-deb: kwin-image ## The KDE Plasma (Wayland) drag wheel, a KWin plugin built for this release's KWin, as pivot-kwin into dist/
-	docker run --rm -u $(shell id -u):$(shell id -g) -e HOME=/tmp -v $(CURDIR):/workspace -w /workspace $(KWIN_IMAGE) packaging/build-kwin-deb dist
+kwin-deb: kwin-image ## The KDE Plasma (Wayland) drag wheel: a KWin plugin built, tested and loaded by a headless KWin of this release, as pivot-kwin into dist/
+	docker run --rm -e HOME=/tmp -v $(CURDIR):/workspace -w /workspace $(KWIN_IMAGE) packaging/build-kwin-deb dist
 
 EXT_UUID := pivot@m-umair-khan-dev.github.io
 EXT_DIR := shell/$(EXT_UUID)

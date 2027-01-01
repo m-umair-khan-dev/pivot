@@ -23,3 +23,22 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends pkgconf libdrm-dev
+
+# A headless KWin, so packaging/build-kwin-deb can check that KWin loads the
+# plugin it just built.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && \
+    apt-get install -y --no-install-recommends kwin-wayland dbus
+
+# A user with the host's id (make passes HOST_UID and HOST_GID), so files
+# written to the checkout stay the host user's and the headless KWin's D-Bus
+# has an account to run as.
+ARG HOST_UID=1000
+ARG HOST_GID=1000
+RUN (userdel -r ubuntu 2>/dev/null || true) && \
+    (groupdel ubuntu 2>/dev/null || true) && \
+    (getent group "${HOST_GID}" >/dev/null || groupadd -g "${HOST_GID}" dev) && \
+    useradd -l -m -u "${HOST_UID}" -g "${HOST_GID}" -s /bin/bash dev
+USER dev
+WORKDIR /workspace

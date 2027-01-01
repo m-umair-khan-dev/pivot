@@ -51,7 +51,9 @@ A KWin plugin loads only in the KWin version it was built for, so it is
 built on each distribution against that distribution's KWin:
 
 - Ubuntu (26.04 and later): `make kwin-deb` builds `pivot-kwin` in
-  `docker/kwin.Dockerfile`; CI and releases build it for each release.
+  `docker/kwin.Dockerfile`, then starts a headless KWin of that release and
+  fails unless KWin loads the plugin. CI and releases build it for each
+  release.
 - Arch and its family: `makepkg` builds the `pivot-kwin` package too when
   `kwin` is installed.
 - Anywhere else: `cmake -S kwin -B build -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON`,

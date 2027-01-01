@@ -30,6 +30,30 @@ root="$stage/root"
 DESTDIR="$root" cmake --install "$build"
 install -D -m 0644 LICENSE "$root/usr/share/doc/pivot-kwin/copyright"
 
+# KWin must load what was just built: a headless KWin (its virtual backend)
+# with the staged plugin folder first on its path, and the plugin's "watching"
+# line in its log. A plugin built against the wrong KWin fails here, not on
+# someone's desktop. kwin_wayland carries a file capability that containers
+# may not grant, so a plain copy runs.
+plugins="$(dirname "$(dirname "$(dirname "$(find "$root" -name pivotdrag.so)")")")"
+smoke="$(mktemp -d)"
+cp "$(command -v kwin_wayland)" "$smoke/kwin_wayland"
+mkdir -m 700 "$smoke/xdg"
+if ! XDG_RUNTIME_DIR="$smoke/xdg" QT_PLUGIN_PATH="$plugins" QT_LOGGING_RULES="pivot.kwin=true" \
+  dbus-run-session -- timeout 30 "$smoke/kwin_wayland" --virtual --width 1024 --height 768 \
+  --no-lockscreen --no-global-shortcuts --exit-with-session "sleep 3" > "$smoke/kwin.log" 2>&1; then
+  cat "$smoke/kwin.log"
+  echo "build-kwin-deb: the headless KWin did not run" >&2
+  exit 1
+fi
+if ! grep -q "pivot: watching for drags" "$smoke/kwin.log"; then
+  cat "$smoke/kwin.log"
+  echo "build-kwin-deb: KWin did not load the plugin" >&2
+  exit 1
+fi
+echo "KWin $kwin_upstream loaded the plugin"
+rm -rf "$smoke"
+
 mkdir -p "$stage/debian"
 touch "$stage/debian/control"
 so="$(cd "$stage" && find root -name 'pivotdrag.so')"
